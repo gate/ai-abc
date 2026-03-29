@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-`crypto-agent-benchmark` is a Python project (Apache 2.0 license) for benchmarking crypto-related autonomous agents. The repository is in its initial stage — no source code, build config, or tests exist yet.
+`ai-abc` (AI Agent Benchmark for Crypto) is a Python project (Apache 2.0 license) — The Universal Evaluation Framework for AI Agents across CEX and Web3.
 
 ## Setup
 

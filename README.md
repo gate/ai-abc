@@ -1,9 +1,8 @@
 [English](./README.md) | [简体中文](./readme_zh.md)
 
-# Crypto Agent Benchmark
+# AI-ABC: AI Agent Benchmark for Crypto
 
-Web3 agent benchmark datasets and an automated evaluation harness for teams that
-want to test their own agents in realistic web-facing scenarios.
+The Universal Evaluation Framework for AI Agents across CEX and Web3.
 
 This repository provides three things:
 
@@ -116,7 +115,7 @@ Important scoring note:
 
 ```bash
 git clone <repository-url>
-cd crypto-agent-benchmark
+cd ai-abc
 pip install -r requirements.txt
 ```
 

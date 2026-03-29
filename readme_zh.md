@@ -1,9 +1,8 @@
 [English](./README.md) | [简体中文](./readme_zh.md)
 
-# Crypto Agent Benchmark
+# AI-ABC: AI Agent Benchmark for Crypto
 
-面向外部团队的 Web3 Agent Benchmark 数据集与自动化评测框架，用于在真实
-web 场景下测试自己的 agent。
+面向 CEX 与 Web3 的 AI Agent 通用评测框架。
 
 这个仓库主要提供三部分能力：
 
@@ -106,7 +105,7 @@ web 场景下测试自己的 agent。
 
 ```bash
 git clone <repository-url>
-cd crypto-agent-benchmark
+cd ai-abc
 pip install -r requirements.txt
 ```
 

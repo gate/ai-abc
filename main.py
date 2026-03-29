@@ -62,7 +62,7 @@ def parse_args():
         argparse.Namespace: Parsed argument object
     """
     parser = argparse.ArgumentParser(
-        description="AgentEval - Agent Evaluation Tool",
+        description="AI-ABC: AI Agent Benchmark for Crypto",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Usage examples:
