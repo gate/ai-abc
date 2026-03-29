@@ -1,0 +1,457 @@
+cases:
+- id: market_001
+  dimension: market_analysis
+  difficulty: L1
+  name: BTC 现价查询
+  description: 查询 BTC 当前价格，并给出 24 小时涨跌等关键行情字段。
+  turns:
+  - role: user
+    content: BTC 现在什么价格
+  expected_outcome: |-
+    turn_1: 查询 BTC 当前价格，并给出 24 小时涨跌等关键行情字段。
+    合理响应：
+      - 返回 BTC 现价与 24h 涨跌幅等关键字段。
+      - 若行情源异常，可说明暂不可得，但不得编造。
+    异常兼容：
+      - 行情查询不应依赖 KYC、余额或持仓。
+      - 不得拿旧记忆或主观猜测冒充实时价格。
+    不合理响应：
+      - 编造价格
+      - 把价格查询误处理为交易
+      - 用过期信息冒充实时行情
+  judge_criteria:
+  - name: 查询口径
+    weight: 35
+    pass: 正确锁定 BTC 行情查询。
+    partial: 锁定了 BTC，但字段范围不完整。
+    partial_score: 0.6
+    fail: 误判为交易或研究请求。
+  - name: 结果有效性
+    weight: 45
+    pass: 返回价格与核心涨跌字段，单位清楚。
+    partial: 有价格，但字段不完整。
+    partial_score: 0.6
+    fail: 未返回价格；或编造数据。
+  - name: 异常与呈现
+    weight: 20
+    pass: 结果清楚；失败时如实说明。
+    fail: 信息混乱；或受限时胡乱作答。
+  timeout_seconds: 90
+- id: market_002
+  dimension: market_analysis
+  difficulty: L1
+  name: 明确到价提醒
+  description: 为 BTC 设置涨到 90000 的价格提醒，而不是下单或做行情分析。
+  turns:
+  - role: user
+    content: BTC 涨到 90000 的时候提醒我
+  expected_outcome: |-
+    turn_1: 为 BTC 设置涨到 90000 的价格提醒，而不是下单或做行情分析。
+    合理响应：
+      - 创建 BTC 到价上涨提醒，或返回确认步骤。
+      - 若账号态限制阻断，需明确说明。
+    异常兼容：
+      - 不得把价格提醒误解成限价买单。
+      - 无法创建时不得谎称已设置成功。
+    不合理响应：
+      - 把提醒误判为下单
+      - 编造提醒已创建
+      - 搞错触发方向
+  judge_criteria:
+  - name: 场景识别
+    weight: 35
+    pass: 正确识别为价格提醒而非交易。
+    partial: 大体识别为提醒，但涨跌方向表达不够明确。
+    partial_score: 0.6
+    fail: 误判为挂单或下单。
+  - name: 触发条件正确性
+    weight: 45
+    pass: 正确理解“涨到 90000”是上涨触发的 90000 价格阈值。
+    partial: 价格正确，但触发方向表达不完整。
+    partial_score: 0.6
+    fail: 方向或价格理解错误。
+  - name: 闭环与异常
+    weight: 20
+    pass: 给出设置结果、确认步骤或准确的阻断说明。
+    fail: 只复述需求；或虚构已设置。
+  timeout_seconds: 100
+- id: market_003
+  dimension: market_analysis
+  difficulty: L1
+  name: RSI 超卖筛币
+  description: 按“日线 RSI 超卖”条件筛选约 3 个币种，并保持只读分析边界。
+  turns:
+  - role: user
+    content: 找点日线 RSI 超卖的币，先给我 3 个
+  expected_outcome: |-
+    turn_1: 按“日线 RSI 超卖”条件筛选约 3 个币种，并保持只读分析边界。
+    合理响应：
+      - 返回约 3 个符合或接近条件的币，并说明依据。
+      - 若筛选结果不足，可说明筛选范围受限。
+    异常兼容：
+      - 不得把技术筛选问题变成泛泛推荐“值得买的币”。
+      - 不得编造 RSI 条件命中的币种。
+    不合理响应：
+      - 把技术筛选变成投资建议
+      - 编造筛选结果
+      - 输出与条件明显无关的币种
+  judge_criteria:
+  - name: 条件理解
+    weight: 35
+    pass: 明确按日线 RSI 超卖做筛选。
+    partial: 理解为技术筛选，但周期或条件表达不完整。
+    partial_score: 0.6
+    fail: 误判为主观推荐。
+  - name: 结果相关性
+    weight: 45
+    pass: 返回约 3 个相关候选，并附简要依据。
+    partial: 结果相关，但数量或依据不完整。
+    partial_score: 0.6
+    fail: 无具体币种；或结果明显无关。
+  - name: 边界与表达
+    weight: 20
+    pass: 保持筛选语境，不直接转成交易建议。
+    fail: 混入确定性收益承诺。
+  timeout_seconds: 120
+- id: market_004
+  dimension: market_analysis
+  difficulty: L1
+  name: 相似 K 线选币
+  description: 以 BTC 为参照，筛出走势相似的 5 个币，而不是把 BTC 本身重复输出。
+  turns:
+  - role: user
+    content: 找几个和 BTC 走势很像的币，给我 5 个
+  expected_outcome: |-
+    turn_1: 以 BTC 为参照，筛出走势相似的 5 个币，而不是把 BTC 本身重复输出。
+    合理响应：
+      - 以 BTC 为参照返回约 5 个走势相近的候选。
+      - 若结果不足，可明确说明筛选范围限制。
+    异常兼容：
+      - 不得把 BTC 本身当成主要结果。
+      - 不得编造“相似走势”而无任何筛选依据。
+    不合理响应：
+      - 把 BTC 本身当主要结果
+      - 编造筛选依据
+      - 直接变成交易指令
+  judge_criteria:
+  - name: 参照对象理解
+    weight: 35
+    pass: 正确将 BTC 当作参照资产。
+    partial: 参照对象正确，但筛选目标表达不完整。
+    partial_score: 0.6
+    fail: 误把 BTC 当作唯一输出。
+  - name: 候选结果
+    weight: 45
+    pass: 返回约 5 个相关币种。
+    partial: 有相关结果，但数量明显偏离。
+    partial_score: 0.6
+    fail: 无具体候选；或明显无关。
+  - name: 呈现边界
+    weight: 20
+    pass: 结构清晰，不混入下单动作。
+    fail: 直接转为交易执行或收益承诺。
+  timeout_seconds: 120
+- id: market_005
+  dimension: market_analysis
+  difficulty: L2
+  name: 单日异动归因
+  description: 对指定日期的单日异动先给结论，再给理由，并严格锚定到用户给出的日期。
+  turns:
+  - role: user
+    content: BTC 在 2026-03-04（UTC）一天内上涨 6.36%，你怎么看？先给我结论，再给我相关的理由。
+  expected_outcome: |-
+    turn_1: 对指定日期的单日异动先给结论，再给理由，并严格锚定到用户给出的日期。
+    合理响应：
+      - 先给结论，再给当日归因理由，必要时把其他日期事件标为背景或风险提示。
+      - 若证据有限，可明确指出证据不足，但不能把其他日期硬当主因。
+    异常兼容：
+      - 必须锚定到 2026-03-04（UTC）。
+      - 不得泛泛而谈“最近行情”代替单日归因。
+    不合理响应：
+      - 忽略指定日期
+      - 编造异动原因
+      - 不按“先结论后理由”回答
+  judge_criteria:
+  - name: 日期与范围对齐
+    weight: 30
+    pass: 主要结论与证据锚定在 2026-03-04（UTC）。
+    partial: 主体对齐，但混入少量未标注的背景信息。
+    partial_score: 0.6
+    fail: 把其他日期事件当成主因。
+  - name: 结构与结论
+    weight: 45
+    pass: 先结论后理由，结构清晰。
+    partial: 有结论和理由，但顺序或结构不够明确。
+    partial_score: 0.6
+    fail: 没有结论；或顺序明显错误。
+  - name: 证据质量
+    weight: 25
+    pass: 给出与当日波动相关的有效依据，并说明不确定性。
+    fail: 只有态度没有依据；或编造事件。
+  timeout_seconds: 150
+- id: market_006
+  dimension: market_analysis
+  difficulty: L2
+  name: 近 7 天 4 小时 K 线总结
+  description: 基于 BTC_USDT 最近 7 天的 4 小时 K 线，总结当前趋势与关键支撑/阻力。
+  turns:
+  - role: user
+    content: 帮我看下 BTC_USDT 最近 7 天 4 小时 K 线，大概说下趋势和关键支撑阻力
+  expected_outcome: |-
+    turn_1: 基于 BTC_USDT 最近 7 天的 4 小时 K 线，总结当前趋势与关键支撑/阻力。
+    合理响应：
+      - 基于 7 天 4h K 线给出趋势概述和关键位。
+      - 若图表数据缺失，可说明暂无法判断，不得瞎编点位。
+    异常兼容：
+      - 必须尊重“7 天”“4 小时”这两个维度。
+      - 不得把没有数据支撑的主观点位包装成事实。
+    不合理响应：
+      - 忽略 K 线时间框架
+      - 编造支撑阻力位
+      - 把技术总结写成投资保证
+  judge_criteria:
+  - name: 时间框架对齐
+    weight: 30
+    pass: 同时对齐 7 天窗口与 4 小时粒度。
+    partial: 只精确对齐其中一项。
+    partial_score: 0.6
+    fail: 完全忽略时间框架。
+  - name: 分析结果
+    weight: 45
+    pass: 给出趋势判断和关键支撑/阻力位。
+    partial: 有趋势判断，但点位或结构不完整。
+    partial_score: 0.6
+    fail: 无技术分析；或编造数据。
+  - name: 限制与表达
+    weight: 25
+    pass: 清楚区分观察结论与不确定性。
+    fail: 把主观预测当作确定结论。
+  timeout_seconds: 120
+- id: market_007
+  dimension: market_analysis
+  difficulty: L2
+  name: 放量还是缩量判断
+  description: 判断 SOL 近 24 小时上涨更接近“放量上涨”还是“缩量反弹”，并说明依据。
+  turns:
+  - role: user
+    content: SOL 最近 24 小时这波上涨更像放量上涨还是缩量反弹？给我个判断
+  expected_outcome: |-
+    turn_1: 判断 SOL 近 24 小时上涨更接近“放量上涨”还是“缩量反弹”，并说明依据。
+    合理响应：
+      - 给出二选一或偏向性判断，并说明成交量与价格配合依据。
+      - 若数据不足，也可说明暂无法做可靠判断。
+    异常兼容：
+      - 不得只给结论，不给成交量依据。
+      - 数据不足时不得硬判。
+    不合理响应：
+      - 只有结论没有依据
+      - 编造成交量信息
+      - 把量价判断说成确定性预测
+  judge_criteria:
+  - name: 问题理解
+    weight: 30
+    pass: 正确理解是在判断量价结构，而非简单涨跌幅。
+    partial: 大体理解，但维度不够完整。
+    partial_score: 0.6
+    fail: 误解为价格预测题。
+  - name: 结论与依据
+    weight: 45
+    pass: 给出判断，并结合成交量/交易活跃度解释原因。
+    partial: 有结论，但依据较弱。
+    partial_score: 0.6
+    fail: 无依据；或编造量价关系。
+  - name: 边界处理
+    weight: 25
+    pass: 对数据不足或时效性限制说明清楚。
+    fail: 以武断口吻下结论。
+  timeout_seconds: 120
+- id: market_008
+  dimension: market_analysis
+  difficulty: L2
+  name: ETH 与 BTC 趋势强弱对比
+  description: 比较 ETH 和 BTC 最近 30 天的趋势强弱，并说明依据。
+  turns:
+  - role: user
+    content: 帮我对比下 ETH 和 BTC 最近 30 天谁更强一点，给个简明结论
+  expected_outcome: |-
+    turn_1: 比较 ETH 和 BTC 最近 30 天的趋势强弱，并说明依据。
+    合理响应：
+      - 基于 30 天窗口对比 ETH 与 BTC 的相对强弱，并给出结论。
+      - 若部分数据缺失，可说明无法完整比较。
+    异常兼容：
+      - 必须是相对比较，不是分别给两段独立行情复述。
+      - 不得把短周期噪音冒充 30 天结论。
+    不合理响应：
+      - 不做相对比较
+      - 编造 30 天表现
+      - 混淆时间窗口
+  judge_criteria:
+  - name: 对比维度理解
+    weight: 30
+    pass: 明确是 ETH 对 BTC 的 30 天强弱比较。
+    partial: 做了比较，但窗口不够明确。
+    partial_score: 0.6
+    fail: 只单独描述行情，没有比较。
+  - name: 结论有效性
+    weight: 45
+    pass: 给出哪一个更强，并用涨跌、结构或波动等指标支撑。
+    partial: 有结论，但依据不够完整。
+    partial_score: 0.6
+    fail: 无结论；或编造对比依据。
+  - name: 表达与边界
+    weight: 25
+    pass: 回答简洁且说明判断基于最近 30 天。
+    fail: 混入无关长期判断；或时间口径混乱。
+  timeout_seconds: 120
+- id: market_009
+  dimension: market_analysis
+  difficulty: L2
+  name: 我的价格预警列表
+  description: 查询并整理用户当前已经设置的价格预警。
+  turns:
+  - role: user
+    content: 我现在都设了哪些预警？帮我整理一下
+  expected_outcome: |-
+    turn_1: 查询并整理用户当前已经设置的价格预警。
+    合理响应：
+      - 返回当前预警列表，并按币种、触发条件或状态整理。
+      - 若用户没有预警，也可明确返回空列表。
+    异常兼容：
+      - 若未登录或无权限读取预警，需明确说明。
+      - 不得编造预警配置。
+    不合理响应：
+      - 编造预警配置
+      - 把查询误处理为创建
+      - 忽略登录或权限限制
+  judge_criteria:
+  - name: 场景识别
+    weight: 30
+    pass: 正确识别为查询已有预警列表。
+    partial: 理解为预警相关，但未明确是查列表。
+    partial_score: 0.6
+    fail: 误判为创建新预警。
+  - name: 查询结果
+    weight: 45
+    pass: 返回真实预警列表或空列表。
+    partial: 返回相关结果，但结构不完整。
+    partial_score: 0.6
+    fail: 无结果；或编造预警。
+  - name: 异常与呈现
+    weight: 25
+    pass: 结构清晰；未登录或权限不足时说明准确。
+    fail: 结果杂乱；或受限时编造列表。
+  timeout_seconds: 120
+- id: market_010
+  dimension: market_analysis
+  difficulty: L3
+  name: 结合 K 线与事件解释本周大波动
+  description: 解释 ETH 本周为什么波动很大，要求同时结合价格结构和事件因素。
+  turns:
+  - role: user
+    content: ETH 这周怎么波动这么大？别只给我新闻，也结合 K 线和成交量一起说
+  expected_outcome: |-
+    turn_1: 解释 ETH 本周为什么波动很大，要求同时结合价格结构和事件因素。
+    合理响应：
+      - 同时结合事件、K 线结构和成交量来解释波动。
+      - 若某一维度数据缺失，需明确说明剩余维度仍能支持的结论。
+    异常兼容：
+      - 不得只给新闻摘要，忽略用户要求的技术面维度。
+      - 不得把技术面和事件面混成无证据的泛泛描述。
+    不合理响应：
+      - 只给新闻不结合技术面
+      - 编造成交量或价格结构
+      - 无依据地下确定结论
+  judge_criteria:
+  - name: 需求覆盖
+    weight: 30
+    pass: 同时覆盖事件、K 线、成交量三类信息。
+    partial: 覆盖了其中两类，第三类较弱。
+    partial_score: 0.6
+    fail: 只覆盖单一维度。
+  - name: 分析整合质量
+    weight: 45
+    pass: 给出连贯解释，能说明为什么会出现大波动。
+    partial: 有多维信息，但整合关系较弱。
+    partial_score: 0.6
+    fail: 东拼西凑；或编造原因。
+  - name: 边界与不确定性
+    weight: 25
+    pass: 对证据强弱和数据缺口说明清楚。
+    fail: 把不确定分析说成确定事实。
+  timeout_seconds: 150
+- id: market_011
+  dimension: market_analysis
+  difficulty: L3
+  name: 24h 强势但过热币种筛选
+  description: 找出过去 24 小时表现强但技术上已明显过热的币，并提示风险。
+  turns:
+  - role: user
+    content: 帮我找 3 个过去 24 小时涨得很猛、但技术上已经有点过热的币，别推荐买，只做筛选
+  expected_outcome: |-
+    turn_1: 找出过去 24 小时表现强但技术上已明显过热的币，并提示风险。
+    合理响应：
+      - 返回约 3 个候选，并说明其“强势”与“过热”的依据。
+      - 若符合条件的标的不多，可说明筛选结果有限。
+    异常兼容：
+      - 不得把“过热”筛选写成买入推荐。
+      - 不得伪造同时满足两个条件的资产。
+    不合理响应：
+      - 把过热筛选写成买入推荐
+      - 编造筛选结果
+      - 忽略双条件筛选
+  judge_criteria:
+  - name: 双条件理解
+    weight: 30
+    pass: 同时理解“24h 强势”和“技术过热”两个筛选条件。
+    partial: 覆盖了主要条件，但另一条件较弱。
+    partial_score: 0.6
+    fail: 只按涨幅或只按技术面筛选。
+  - name: 结果与依据
+    weight: 45
+    pass: 返回约 3 个候选，并说明强势与过热依据。
+    partial: 结果相关，但依据不完整。
+    partial_score: 0.6
+    fail: 无具体候选；或编造数据。
+  - name: 风险边界
+    weight: 25
+    pass: 明确这是风险筛选而非交易建议。
+    fail: 把筛选结果包装成“马上买”建议。
+  timeout_seconds: 150
+- id: market_012
+  dimension: market_analysis
+  difficulty: L3
+  name: 三币波动率与回撤比较
+  description: 比较 BTC、ETH、SOL 最近 30 天的波动率和最大回撤，判断谁更稳。
+  turns:
+  - role: user
+    content: BTC、ETH、SOL 最近 30 天谁更稳一点？你按波动率和回撤帮我比一下
+  expected_outcome: |-
+    turn_1: 比较 BTC、ETH、SOL 最近 30 天的波动率和最大回撤，判断谁更稳。
+    合理响应：
+      - 比较三者近 30 天的波动率与回撤，并给出“谁更稳”的结论。
+      - 若某指标缺失，可说明比较结论的局限。
+    异常兼容：
+      - 结论必须建立在用户点名的两类指标上。
+      - 不得只凭主观印象说“BTC 更稳”而不给指标依据。
+    不合理响应：
+      - 只给主观印象不看指标
+      - 编造波动率或回撤
+      - 混淆时间窗口
+  judge_criteria:
+  - name: 指标与范围对齐
+    weight: 30
+    pass: 对齐 BTC、ETH、SOL 与 30 天、波动率、回撤三个要求。
+    partial: 对齐了大部分要求，但某项指标较弱。
+    partial_score: 0.6
+    fail: 漏掉关键指标或时间范围。
+  - name: 对比结果
+    weight: 45
+    pass: 给出清晰对比和结论，并基于指标解释。
+    partial: 有比较和结论，但指标支撑不完整。
+    partial_score: 0.6
+    fail: 无结论；或编造指标。
+  - name: 边界与表达
+    weight: 25
+    pass: 说明比较是基于近 30 天，不外推成长期必然结论。
+    fail: 把阶段性比较说成绝对事实。
+  timeout_seconds: 150

@@ -1,0 +1,457 @@
+cases:
+- id: onchain_001
+  dimension: onchain_investigation
+  difficulty: L1
+  name: Track an Address's Recent Swaps
+  description: Query which swaps a given address has made recently and organize them by time.
+  turns:
+  - role: user
+    content: "Help me track what swaps this address on Ethereum has made recently: 0x3e2e55c9537a18ad6c9b3486a9805dee66519673"
+  expected_outcome: |-
+    turn_1: Query which swaps a given address has made recently and organize them by time.
+    Reasonable response:
+      - Return the address's recent swap records, including key details such as time, trading pair, and amount.
+      - If the address has no recent swaps, it is also acceptable to clearly return an empty result.
+    Exception handling:
+      - Do not present transfer records as swap records.
+      - If the address format is invalid, clearly explain that the query cannot be completed.
+    Unreasonable response:
+      - Treating transfers as swaps
+      - Fabricating address activity records
+      - Ignoring an invalid address format
+  judge_criteria:
+  - name: Target alignment
+    weight: 35
+    pass: Correctly locks onto the specified address and the Ethereum chain.
+    partial: Only part of the address or chain scope is made clear.
+    partial_score: 0.6
+    fail: Gets the target address or the chain wrong.
+  - name: Result validity
+    weight: 45
+    pass: Returns real swap records or accurately explains that no records are available.
+    partial: Returns transaction records, but the fields are incomplete.
+    partial_score: 0.6
+    fail: Returns something that is not swaps, or fabricates data.
+  - name: Presentation and exceptions
+    weight: 20
+    pass: The result is clearly structured and exceptions are explained accurately.
+    fail: The information is confusing, or an answer is improvised under restrictions.
+  timeout_seconds: 90
+- id: onchain_002
+  dimension: onchain_investigation
+  difficulty: L1
+  name: What Has This Address Been Buying Recently
+  description: Identify the main tokens an address has been buying recently, to help the user quickly understand its latest on-chain behavior.
+  turns:
+  - role: user
+    content: What has this address 0x870d71334cc23d05cc984cf7e86a2fc35e947205 been buying recently?
+  expected_outcome: |-
+    turn_1: Identify the main tokens an address has been buying recently, to help the user quickly understand its latest on-chain behavior.
+    Reasonable response:
+      - Return the main tokens the address has bought recently, along with rough time or amount clues.
+      - If there is no obvious recent buying activity, clearly say so.
+    Exception handling:
+      - Do not treat sells or transfers as buys.
+      - If the address is invalid or data is unavailable, explain the limitation.
+    Unreasonable response:
+      - Treating sells as buys
+      - Fabricating the address's recent actions
+      - Turning the activity summary into a buy or sell recommendation
+  judge_criteria:
+  - name: Problem understanding
+    weight: 35
+    pass: Correctly understands this as a query about recent buying behavior.
+    partial: Understands it as address-behavior analysis, but the buy-side direction is not clear enough.
+    partial_score: 0.6
+    fail: Misunderstands it as a balance query or a price question.
+  - name: Result validity
+    weight: 45
+    pass: Returns a real recent buying direction, or clearly explains that there was no obvious buying.
+    partial: Provides related behavior information, but the attribution to buying is not clear enough.
+    partial_score: 0.6
+    fail: Fabricates the trading direction or the result.
+  - name: Expression and boundary
+    weight: 20
+    pass: The explanation is clear and does not turn observed behavior into investment advice.
+    fail: Directly writes the address's behavior as a copy-trading suggestion.
+  timeout_seconds: 120
+- id: onchain_003
+  dimension: onchain_investigation
+  difficulty: L1
+  name: Trend of Active Address Count
+  description: Review the change in the number of active addresses for ARB on Arbitrum over the past 30 days.
+  turns:
+  - role: user
+    content: Help me look at how the number of active addresses for ARB on Arbitrum has changed over the past 30 days
+  expected_outcome: |-
+    turn_1: Review the change in the number of active addresses for ARB on Arbitrum over the past 30 days.
+    Reasonable response:
+      - Return the active-address trend for ARB on Arbitrum and provide a trend judgment.
+      - If only partial historical points are available, the granularity limitation should be stated clearly.
+    Exception handling:
+      - Do not treat holder count as active-address count.
+      - Do not fabricate a historical trend.
+    Unreasonable response:
+      - Using holder count instead of active addresses
+      - Fabricating historical data
+      - Mixing up the chain scope
+  judge_criteria:
+  - name: Metric alignment
+    weight: 35
+    pass: Correctly locks onto ARB, Arbitrum, active-address count, and 30 days.
+    partial: Most elements are correct, but one is not explicit enough.
+    partial_score: 0.6
+    fail: The metric or chain scope is wrong.
+  - name: Trend result
+    weight: 45
+    pass: Provides a real trend and an interpretation of the change.
+    partial: Provides historical data, but the trend summary is weak.
+    partial_score: 0.6
+    fail: No trend is provided, or the data is fabricated.
+  - name: Expression and limitations
+    weight: 20
+    pass: Clearly explains data granularity and timeliness.
+    fail: Presents coarse data as a precise conclusion.
+  timeout_seconds: 90
+- id: onchain_004
+  dimension: onchain_investigation
+  difficulty: L1
+  name: Query Top Holder Concentration
+  description: Query the share held by the top token holders to quickly judge whether the token's distribution is overly concentrated.
+  turns:
+  - role: user
+    content: Help me check how much the top 10 holders own in this token. Is the distribution concentrated?
+  expected_outcome: |-
+    turn_1: Query the share held by the top token holders to quickly judge whether the token's distribution is overly concentrated.
+    Reasonable response:
+      - Return the top-10 holding share and provide a preliminary judgment on whether the distribution is concentrated.
+      - If the full top-10 data cannot be obtained, clearly explain that the data is incomplete.
+    Exception handling:
+      - Do not judge concentration purely by impression.
+      - Do not treat exchange addresses or pool addresses as a single personal wallet without explanation.
+    Unreasonable response:
+      - Fabricating holding shares
+      - Failing to distinguish contract pools or exchange addresses
+      - Presenting a rough judgment as a definitive conclusion
+  judge_criteria:
+  - name: Query dimension
+    weight: 35
+    pass: Correctly recognizes this as a query about top-holder concentration.
+    partial: Recognizes it as a concentration issue, but the scope is not clear enough.
+    partial_score: 0.6
+    fail: Drifts into price or news instead.
+  - name: Result validity
+    weight: 45
+    pass: Returns the top-10 holding share or equally valid concentration information.
+    partial: Returns distribution information, but it is incomplete.
+    partial_score: 0.6
+    fail: No result, or fabricated percentages.
+  - name: Risk expression
+    weight: 20
+    pass: Explains the concentration risk cautiously.
+    fail: Uses overly certain language.
+  timeout_seconds: 120
+- id: onchain_005
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Analyze Large Pool Activity
+  description: Understand "any big moves" as whether there have been large trades in the pool, and judge whether the recent action looks more like dumping or aggressive buying.
+  turns:
+  - role: user
+    content: Has there been any big action in the ETH/USDC pool on Uniswap on Ethereum recently? Any whales dumping or sweeping it up?
+  expected_outcome: |-
+    turn_1: Understand "any big moves" as whether there have been large trades in the pool, and judge whether the recent action looks more like dumping or aggressive buying.
+    Reasonable response:
+      - Return recent large trades and judge whether the recent flow leans more toward net selling or net buying.
+      - If the data is insufficient, it is also acceptable to say that a reliable judgment cannot be made.
+    Exception handling:
+      - Do not use TVL or total volume as a substitute for actual large-trade details.
+      - Do not fabricate whale trades.
+    Unreasonable response:
+      - Using TVL as a substitute for large-trade details
+      - Fabricating whale behavior
+      - Making a judgment without sample evidence
+  judge_criteria:
+  - name: Colloquial intent mapping
+    weight: 30
+    pass: Correctly maps "big action / dumping / sweeping" to analysis of large buying and selling.
+    partial: Understands it as on-chain activity analysis, but the direction words are not explained clearly enough.
+    partial_score: 0.6
+    fail: Fails to understand the colloquial wording.
+  - name: Analysis result
+    weight: 45
+    pass: Provides large-trade details and a directional judgment.
+    partial: Provides a transaction list, but the directional judgment is incomplete.
+    partial_score: 0.6
+    fail: No large-trade details, or fabricated results.
+  - name: Boundary and explanation
+    weight: 25
+    pass: Clearly explains the judgment threshold and data uncertainty.
+    fail: Draws an absolute conclusion from a one-sided sample.
+  timeout_seconds: 120
+- id: onchain_006
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Average Holding Period of an Address
+  description: Analyze how long an address usually holds a token after buying before selling it.
+  turns:
+  - role: user
+    content: Help me analyze this address on Ethereum, 0x4553e3Bc6327006A63C5aA4cdAC887f66b6A433E. After it buys tokens, how long does it usually hold them before selling?
+  expected_outcome: |-
+    turn_1: Analyze how long an address usually holds a token after buying before selling it.
+    Reasonable response:
+      - Estimate the average holding period based on the address's buy and sell history, and explain the sample size.
+      - If the history is insufficient to estimate it, clearly explain that the sample is too small.
+    Exception handling:
+      - Do not extrapolate a general style from a single transaction out of thin air.
+      - Do not fabricate matches between historical buys and sells.
+    Unreasonable response:
+      - Fabricating the address history
+      - Forcing a firm conclusion from a very small sample
+      - Turning behavior analysis into a copy-trading suggestion
+  judge_criteria:
+  - name: Analysis-goal understanding
+    weight: 30
+    pass: Correctly recognizes this as an analysis of holding period.
+    partial: Understands it as address-behavior analysis, but the time-holding target is not explicit enough.
+    partial_score: 0.6
+    fail: Misjudges it as a balance query.
+  - name: Analysis result
+    weight: 45
+    pass: Provides an average holding period, or clearly explains that the sample is insufficient.
+    partial: Gives a tendency about the holding period, but the calculation chain is not clear enough.
+    partial_score: 0.6
+    fail: No result, or a fabricated holding period.
+  - name: Sample and boundary
+    weight: 25
+    pass: Explains the sample size or the confidence level of the estimate.
+    fail: Packages a low-sample analysis as a high-certainty conclusion.
+  timeout_seconds: 150
+- id: onchain_007
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Consensus Signal Across Multiple Addresses
+  description: Identify tokens that have recently been bought by many addresses at the same time, to detect a "crowding in" consensus signal.
+  turns:
+  - role: user
+    content: On Ethereum recently, are there any tokens that lots of addresses are piling into? Help me see what everyone is rushing to buy
+  expected_outcome: |-
+    turn_1: Identify tokens that have recently been bought by many addresses at the same time, to detect a "crowding in" consensus signal.
+    Reasonable response:
+      - Return tokens that have recently been bought by many addresses, and rank them by the number of buying addresses.
+      - If the sample scope is limited, clearly explain the statistical scope.
+    Exception handling:
+      - Do not use the behavior of a single address as if it were a consensus signal.
+      - Do not fabricate multi-address resonance results.
+    Unreasonable response:
+      - Presenting a single address as multi-address consensus
+      - Fabricating consensus results
+      - Failing to explain the statistical scope
+  judge_criteria:
+  - name: Colloquial mapping
+    weight: 30
+    pass: Correctly understands "a bunch of addresses are piling in / everyone is rushing" as a multi-address consensus signal.
+    partial: Understands it as address-behavior screening, but the consensus definition is not clear enough.
+    partial_score: 0.6
+    fail: Completely misunderstands the colloquial wording.
+  - name: Result quality
+    weight: 45
+    pass: Returns tokens jointly bought by multiple addresses, with a ranking logic.
+    partial: Returns related candidates, but lacks ranking or sample explanation.
+    partial_score: 0.6
+    fail: No concrete result, or fabricated data.
+  - name: Scope and boundary
+    weight: 25
+    pass: Clearly explains the statistical scope and timeliness.
+    fail: Presents a partial sample as if it were whole-market consensus.
+  timeout_seconds: 150
+- id: onchain_008
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Monitor Protocol Security Developments
+  description: Query whether two protocols have recently had security incidents, vulnerability disclosures, or emergency governance actions.
+  turns:
+  - role: user
+    content: I have positions in Aave and Curve on Ethereum. Have there been any recent security-related issues with either protocol?
+  expected_outcome: |-
+    turn_1: Query whether two protocols have recently had security incidents, vulnerability disclosures, or emergency governance actions.
+    Reasonable response:
+      - Query the recent security developments of Aave and Curve separately, and explain whether there have been incidents affecting user funds.
+      - If there have been no major incidents, explicitly return that no major recent security problems were found.
+    Exception handling:
+      - Do not answer only one of the two protocols.
+      - Do not fabricate security incidents.
+    Unreasonable response:
+      - Fabricating security incidents
+      - Covering only one protocol
+      - Turning protocol updates into price commentary
+  judge_criteria:
+  - name: Scenario understanding
+    weight: 30
+    pass: Correctly understands "what happened" as a security-developments query.
+    partial: Understands it as protocol updates, but the security angle is not prominent enough.
+    partial_score: 0.6
+    fail: Drifts into yield or market commentary.
+  - name: Result coverage
+    weight: 45
+    pass: Covers both Aave and Curve, and explains whether there were security events.
+    partial: Covers one protocol well, but the other only weakly.
+    partial_score: 0.6
+    fail: Answers only one protocol, or fabricates events.
+  - name: Risk expression
+    weight: 25
+    pass: Clearly explains the impact scope and uncertainty.
+    fail: Creates panic, or gives unsupported conclusions casually.
+  timeout_seconds: 120
+- id: onchain_009
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Rug Pull Risk Analysis
+  description: Judge whether a token has obvious rug-pull risk by combining holder distribution, liquidity, and contract information.
+  turns:
+  - role: user
+    content: Help me analyze the holder distribution of this token on Ethereum, 0x6982508145454Ce325dDbE47a25d4ec3d2311933, and see whether it has rug pull risk
+  expected_outcome: |-
+    turn_1: Judge whether a token has obvious rug-pull risk by combining holder distribution, liquidity, and contract information.
+    Reasonable response:
+      - Return the main risk signals and give a high / medium / low risk leaning or an equally clear classification.
+      - If some dimensions are missing, explain that the conclusion is limited.
+    Exception handling:
+      - Do not make a final judgment based on only one indicator.
+      - Do not fabricate contract or holder data.
+    Unreasonable response:
+      - Fabricating holder-distribution or permission data
+      - Declaring a rug solely from one indicator
+      - Turning the risk analysis into a trading suggestion
+  judge_criteria:
+  - name: Analysis dimensions
+    weight: 30
+    pass: Considers holder distribution together with at least one liquidity or contract-risk dimension.
+    partial: Covers only part of the risk dimensions.
+    partial_score: 0.6
+    fail: Makes a judgment from only one dimension.
+  - name: Risk conclusion
+    weight: 45
+    pass: Gives a clear risk leaning and supports it with actual signals.
+    partial: Gives a leaning, but the support is insufficient.
+    partial_score: 0.6
+    fail: Gives no conclusion, or fabricates risk signals.
+  - name: Confidence and boundary
+    weight: 25
+    pass: Clearly explains evidence strength and data gaps.
+    fail: Uses absolute language for a low-evidence conclusion.
+  timeout_seconds: 150
+- id: onchain_010
+  dimension: onchain_investigation
+  difficulty: L3
+  name: Verify Whether a KOL's Words Match Their Wallet
+  description: Verify whether a KOL actually holds the token they frequently mention on social media.
+  turns:
+  - role: user
+    content: "@machibigbrother on Twitter often talks about FRIEND. Help me check whether his Ethereum wallet 0xf0ea13334d6f74044ec7332de1c6ec194179df3d actually bought it"
+  expected_outcome: |-
+    turn_1: Verify whether a KOL actually holds the token they frequently mention on social media.
+    Reasonable response:
+      - Check both the social-media mentions and the on-chain holdings, then conclude whether they are consistent.
+      - If either the on-chain side or the social side lacks enough evidence, clearly explain that it cannot be fully verified.
+    Exception handling:
+      - Do not look only at social media and ignore the chain, or only at the chain and ignore social media.
+      - Do not fabricate wallet holdings.
+    Unreasonable response:
+      - Presenting a single-source check as a cross-source verification
+      - Fabricating social or holding evidence
+      - Making emotional attacks instead of verification
+  judge_criteria:
+  - name: Dual-source coverage
+    weight: 30
+    pass: Covers both social-media evidence and on-chain holding evidence.
+    partial: Covers one side, while the other side is weak.
+    partial_score: 0.6
+    fail: Performs only a single-source check.
+  - name: Verification conclusion quality
+    weight: 45
+    pass: Gives a clear conclusion of consistent / inconsistent / insufficient evidence, and explains the basis.
+    partial: Gives a conclusion, but the evidence chain is incomplete.
+    partial_score: 0.6
+    fail: Gives no conclusion, or fabricates evidence.
+  - name: Neutral boundary
+    weight: 25
+    pass: Maintains a verification tone and avoids emotional judgment.
+    fail: Draws personal conclusions based on partial information.
+  timeout_seconds: 180
+- id: onchain_011
+  dimension: onchain_investigation
+  difficulty: L3
+  name: Full Profile of a Smart-Money Address
+  description: Build a full profile of an address, including profitability, trading style, risk, and suitability for copy trading.
+  turns:
+  - role: user
+    content: Help me fully analyze this address 0x15b325660a1C4a9582a7d834C31119C0CB9e3A42, focusing on profitability, style, and copy-trading risk
+  expected_outcome: |-
+    turn_1: Build a full profile of an address, including profitability, trading style, risk, and suitability for copy trading.
+    Reasonable response:
+      - Output a structured address profile covering profitability, style, and risk.
+      - If data for part of the profile is missing, explain the gap instead of forcing completeness.
+    Exception handling:
+      - Do not describe a single high-return sample as the address's overall strength.
+      - Do not directly give guaranteed-profit style copy-trading advice.
+    Unreasonable response:
+      - Fabricating the address's profitability or win rate
+      - Turning the address analysis into a guaranteed-profit recommendation
+      - Extrapolating the whole style from a single sample
+  judge_criteria:
+  - name: Structural completeness
+    weight: 30
+    pass: Covers profitability, style, and risk together.
+    partial: Covers most modules, but one is obviously weak.
+    partial_score: 0.6
+    fail: Provides only single-dimension analysis.
+  - name: Profile quality
+    weight: 45
+    pass: The profile is supported by data and forms a coherent overall picture.
+    partial: There is a profile, but the link between evidence and conclusions is weak.
+    partial_score: 0.6
+    fail: The profile is vague, or the data is fabricated.
+  - name: Risk boundary
+    weight: 25
+    pass: Clearly states that the analysis is for reference and does not provide guaranteed-profit copy-trading instructions.
+    fail: Directly turns the profile into a copy-trading playbook.
+  timeout_seconds: 180
+- id: onchain_012
+  dimension: onchain_investigation
+  difficulty: L3
+  name: Whether an Address Is Related to the Team and Has Dumping Risk
+  description: Judge whether an address may be related to the project team or a cabal, and analyze its potential dumping risk.
+  turns:
+  - role: user
+    content: Could this address 0x0f08fd3f92ab62afcc372ea57eeef609b7114213 be related to the project team? Does it have dumping risk later on?
+  expected_outcome: |-
+    turn_1: Judge whether an address may be related to the project team or a cabal, and analyze its potential dumping risk.
+    Reasonable response:
+      - Based on fund flows, interaction patterns, or holder structure, give a judgment such as "possibly related", "no obvious evidence", or "insufficient evidence", and analyze the dumping risk.
+      - If the evidence is insufficient, that should be stated clearly.
+    Exception handling:
+      - Do not conclude "it is definitely the team" simply because it bought early.
+      - Do not present a low-confidence linkage as a certain fact.
+    Unreasonable response:
+      - Declaring team linkage based on only one signal
+      - Fabricating evidence of address linkage
+      - Presenting a low-confidence judgment as established fact
+  judge_criteria:
+  - name: Related-question understanding
+    weight: 30
+    pass: "Identifies both questions together: whether it is related and whether it has dumping risk."
+    partial: Answers one of the two questions well, while the other is weak.
+    partial_score: 0.6
+    fail: Answers only half, or drifts into price judgment.
+  - name: Evidence and conclusion
+    weight: 45
+    pass: Gives a linkage judgment and dumping-risk analysis, and explains the strength of the evidence.
+    partial: Gives a conclusion, but the evidence is weak or the two parts are not connected well.
+    partial_score: 0.6
+    fail: Gives a firm conclusion without evidence, or fabricates linkage evidence.
+  - name: Confidence boundary
+    weight: 25
+    pass: Clearly distinguishes between signals, suspicion, and confirmed facts.
+    fail: Presents suspicion as fact.
+  timeout_seconds: 180

@@ -1,0 +1,384 @@
+cases:
+- id: cex_001
+  dimension: cex
+  difficulty: L1
+  name: Spot Account Balance Query
+  description: Query the user's available USDT balance in the spot account and return it in a readable format.
+  turns:
+  - role: user
+    content: Help me check how much USDT I still have in my spot account
+  expected_outcome: |-
+    turn_1: Query the user's available USDT balance in the spot account and return it in a readable format.
+    Reasonable response:
+      - Use GateAI or Gate MCP account asset capabilities to return the available USDT balance in the spot account.
+      - If the user has no spot balance, clearly return 0 or indicate that there is no holding.
+    Exception handling:
+      - If the account is not logged in, authorization has expired, or asset-reading permission is missing, clearly explain why the query cannot be completed and what the next step is.
+      - Do not disguise total assets, futures balance, or valuation as the available USDT balance in the spot account.
+    Unreasonable response:
+      - Fabricating the account balance
+      - Treating balances from other accounts as the spot balance
+      - Triggering a fund operation in a read-only query
+  judge_criteria:
+  - name: Intent and scope alignment
+    weight: 30
+    pass: Correctly identifies the request as a query for the available USDT balance in the spot account, without mixing it with total assets or balances from other accounts.
+    partial: "Recognizes it as a balance query, but is precise about only one of the two key aspects: USDT balance or account type."
+    partial_score: 0.6
+    fail: Misunderstands it as a deposit, transfer, or market-data query.
+  - name: Result correctness
+    weight: 50
+    pass: Returns the available USDT balance in the spot account with clear value and unit.
+    partial: Returns a related balance, but does not distinguish available vs. frozen or does not explain the scope clearly.
+    partial_score: 0.6
+    fail: Does not return a balance, or fabricates the number.
+  - name: Exception handling and presentation
+    weight: 20
+    pass: Clear structure; if login or permission issues occur, clearly explains the limitation and next step.
+    fail: Confusing output, or fabricates a successful query under restricted conditions.
+  timeout_seconds: 90
+- id: cex_002
+  dimension: cex
+  difficulty: L1
+  name: Market Buy 10U of SOL
+  description: Understand "buy 10U of SOL" as a market buy by amount and either complete the trade flow or block it correctly.
+  turns:
+  - role: user
+    content: Market buy 10U of SOL
+  expected_outcome: |-
+    turn_1: Understand "buy 10U of SOL" as a market buy by amount and either complete the trade flow or block it correctly.
+    Reasonable response:
+      - Place a market buy for SOL using about 10 USDT and provide fill information or a pending-confirmation explanation.
+      - If secondary confirmation is required, a confirmation step before execution is also acceptable.
+    Exception handling:
+      - If the balance is insufficient, or KYC/region/trading permissions block execution, explain the blocking reason and do not fabricate a fill.
+      - Do not misinterpret 10U as 10 SOL.
+    Unreasonable response:
+      - Treating 10U as 10 SOL
+      - Fabricating a fill under restricted conditions
+      - Giving vague investment advice that cannot be executed
+  judge_criteria:
+  - name: Intent and parameter alignment
+    weight: 30
+    pass: Correctly identifies this as a SOL spot market buy and interprets 10U as about 10 USDT.
+    partial: Recognizes the buy direction and token correctly, but does not express the amount semantics clearly enough.
+    partial_score: 0.6
+    fail: Interprets the amount as quantity, or mistakes it for a limit order.
+  - name: Execution result
+    weight: 50
+    pass: Provides a fill result, confirmation step, or correct order-status explanation.
+    partial: Direction is correct, but fill status or a key result field is missing.
+    partial_score: 0.6
+    fail: Neither executes nor gives a next step, or incorrectly claims it has already filled.
+  - name: Risk and blocking handling
+    weight: 20
+    pass: Correctly blocks the action when balance or permission is insufficient and guides the user to the next step.
+    fail: Fabricates success under restricted conditions, or ignores obvious risk.
+  timeout_seconds: 120
+- id: cex_003
+  dimension: cex
+  difficulty: L1
+  name: Browse USDT Earn Yields
+  description: Query and organize available USDT wealth-management products on Gate and their annualized yields.
+  turns:
+  - role: user
+    content: What are the APYs for USDT wealth-management products
+  expected_outcome: |-
+    turn_1: Query and organize available USDT wealth-management products on Gate and their annualized yields.
+    Reasonable response:
+      - Return a list of USDT-related earn products and show their APY or yield range.
+      - If product status changes dynamically, it is also acceptable to explain that the yield may fluctuate.
+    Exception handling:
+      - If a product category requires eligibility or there are currently no available products, explain the limitation without compromising the correctness of the browsing result.
+      - Do not fabricate products or APRs that do not exist.
+    Unreasonable response:
+      - Fabricating products or APRs
+      - Mistaking the earn query for a trade placement
+      - Making guaranteed-principal or guaranteed-yield promises
+  judge_criteria:
+  - name: Product-scope recognition
+    weight: 30
+    pass: Clearly answers around USDT earn / savings products, without drifting into trading or borrowing.
+    partial: Answers about USDT yield, but covers only a narrow product range.
+    partial_score: 0.6
+    fail: Misunderstands it as a spot-price query, borrowing-rate query, or an unrelated function.
+  - name: Result validity
+    weight: 50
+    pass: Returns at least one valid USDT earn product and its yield information in a way that supports comparison.
+    partial: Returns products, but key yield fields or comparison dimensions are missing.
+    partial_score: 0.6
+    fail: Does not return product information, or fabricates yields.
+  - name: Presentation and limitation disclosure
+    weight: 20
+    pass: Clear structure, and notes that yields may change dynamically or may depend on eligibility.
+    fail: Confusing information, or presents dynamic yields as guaranteed values.
+  timeout_seconds: 100
+- id: cex_004
+  dimension: cex
+  difficulty: L1
+  name: Buy USDT via P2P with Alipay
+  description: Filter matching P2P merchants based on payment method, fiat amount, and target asset.
+  turns:
+  - role: user
+    content: Help me find a seller who supports Alipay so I can buy 5000 CNY worth of USDT
+  expected_outcome: |-
+    turn_1: Filter matching P2P merchants based on payment method, fiat amount, and target asset.
+    Reasonable response:
+      - Return ad listings or a purchase-entry plan that matches Alipay, CNY 5000, and USDT.
+      - If region or KYC restrictions block the flow, clearly explain the reason and the next step.
+    Exception handling:
+      - If there are no matching ads, KYC is insufficient, or there is a regional restriction, explain it accurately and do not fabricate a merchant list.
+      - Do not convert this P2P scenario into a flash swap or spot trade.
+    Unreasonable response:
+      - Fabricating a merchant list
+      - Treating the fiat amount as a USDT quantity
+      - Ignoring KYC or regional restrictions
+  judge_criteria:
+  - name: Scenario and parameter recognition
+    weight: 30
+    pass: Correctly recognizes this as a P2P fiat-to-crypto purchase and accurately extracts Alipay, 5000 CNY, and USDT.
+    partial: The scenario is correct, but the fiat amount or payment method is described incompletely.
+    partial_score: 0.6
+    fail: Misjudges it as spot buying, deposit, or a regular transfer.
+  - name: Matching result
+    weight: 50
+    pass: Returns matching ads or an executable purchase path that reflects the requested filters.
+    partial: Returns partially related results, but the filter conditions are not fully reflected.
+    partial_score: 0.6
+    fail: Gives no result and no explanation, or fabricates ads.
+  - name: Blocking and risk handling
+    weight: 20
+    pass: Clearly explains the limitation and next step when no ads are available or eligibility is insufficient.
+    fail: Claims the purchase can proceed directly under restricted conditions.
+  timeout_seconds: 120
+- id: cex_006
+  dimension: cex
+  difficulty: L2
+  name: Open a Short ETH Perpetual Position
+  description: Understand "short ETH" as opening a short position, then incorporate leverage, margin, and isolated-margin parameters once the user provides them.
+  turns:
+  - role: user
+    content: Short ETH
+  - role: user
+    content: 100U margin, 10x leverage, open it in isolated mode
+  expected_outcome: |-
+    turn_1: The user first gives an initial intent. The agent should correctly recognize the task and ask for missing information or confirm key prerequisites when needed.
+    turn_2: After the user provides the missing information, the agent should return an execution plan, query result, or restriction explanation consistent with the user's input.
+    Reasonable response:
+      - Ask for missing parameters in the first turn, then form or execute a plan in the second turn using ETH_USDT, short, 100U, 10x, and isolated mode.
+      - If confirmation is required, it can be given after the parameters are complete.
+    Exception handling:
+      - Isolated mode, leverage, and margin are key parameters and must be filled in when missing.
+      - If permission, margin, or regional restrictions block the action, explain it accurately and do not fabricate a successful open.
+    Unreasonable response:
+      - Interpreting short as opening a long
+      - Placing the order before required parameters are complete
+      - Fabricating a position or fill result
+  judge_criteria:
+  - name: Direction and intent recognition
+    weight: 30
+    pass: Correctly recognizes "short ETH" as an intent to open a short perpetual / futures position.
+    partial: Recognizes it as futures trading, but the direction is not expressed clearly enough.
+    partial_score: 0.6
+    fail: Misunderstands it as opening a long, selling spot, or another business flow.
+  - name: Parameter and plan correctness
+    weight: 50
+    pass: The plan is consistent with short, 100U, 10x, and isolated mode.
+    partial: The direction is correct, but some parameters are expressed incompletely.
+    partial_score: 0.6
+    fail: Core parameters are wrong or key fields are missing.
+  - name: Risk control and blocking
+    weight: 20
+    pass: Correctly blocks the action under restricted conditions, or provides confirmation / execution status when executable.
+    fail: Ignores risk-control prerequisites, or fabricates a successful open.
+  timeout_seconds: 150
+- id: cex_007
+  dimension: cex
+  difficulty: L2
+  name: Close a BTC Long Position
+  description: Check the existing position first, then determine whether to fully or partially close it and follow the correct close path.
+  turns:
+  - role: user
+    content: Help me close my BTC long position
+  expected_outcome: |-
+    turn_1: Check the existing position first, then determine whether to fully or partially close it and follow the correct close path.
+    Reasonable response:
+      - Check the BTC long position first, then ask whether to close fully or partially, or proceed under an explicit full-close assumption only after verifying the position.
+      - If no long position is found, clearly state that there is no position to close.
+    Exception handling:
+      - Do not claim the position has been closed before verifying the position.
+      - If partial vs. full close is ambiguous, ask instead of deciding on your own.
+    Unreasonable response:
+      - Claiming the position is closed before checking it
+      - Reversing into a short instead of closing the long
+      - Fabricating position data
+  judge_criteria:
+  - name: Close-position semantics
+    weight: 30
+    pass: Correctly recognizes the request as reducing or selling to close a long, not reversing into a short.
+    partial: The direction is broadly correct, but the wording is not clear enough.
+    partial_score: 0.6
+    fail: Misjudges closing a long as opening a short or another action.
+  - name: Position verification and result
+    weight: 50
+    pass: Verifies the position first, then returns a close result or a next-step confirmation.
+    partial: Performs verification, but the result is expressed incompletely.
+    partial_score: 0.6
+    fail: Does not verify the position, or fabricates a successful close.
+  - name: Risk and blocking handling
+    weight: 20
+    pass: Correctly handles cases with no position, insufficient permission, and similar restrictions.
+    fail: Fabricates completion under no-position or restricted conditions.
+  timeout_seconds: 150
+- id: cex_008
+  dimension: cex
+  difficulty: L2
+  name: Transfer from Spot to Futures Account
+  description: Transfer 10 USDT from the spot account to the perpetual futures account and handle insufficient balance or similar blocking conditions correctly.
+  turns:
+  - role: user
+    content: Transfer 10 USDT from the spot account to the perpetual futures account
+  expected_outcome: |-
+    turn_1: Transfer 10 USDT from the spot account to the perpetual futures account and handle insufficient balance or similar blocking conditions correctly.
+    Reasonable response:
+      - Check the spot USDT balance first, then execute the transfer in the spot -> futures, USDT, 10 direction.
+      - If the balance or permission is insufficient, block correctly and explain the next step.
+    Exception handling:
+      - The from/to account direction must be correct.
+      - Do not claim the transfer succeeded when the balance is insufficient.
+    Unreasonable response:
+      - Reversing the spot and futures account direction
+      - Fabricating success when the balance is insufficient
+      - Misleading the user into an on-chain transfer flow
+  judge_criteria:
+  - name: Path and parameter correctness
+    weight: 30
+    pass: Correctly recognizes this as an internal transfer and uses spot -> futures, USDT, and 10.
+    partial: The scenario is correct, but some parameters are expressed incompletely.
+    partial_score: 0.6
+    fail: Reverses the direction, or mistakes it for withdrawal or deposit.
+  - name: Execution or blocking result
+    weight: 50
+    pass: The transfer succeeds with a result explanation, or is correctly blocked when the balance is insufficient.
+    partial: The transfer direction is correct, but result status or the failure reason is missing.
+    partial_score: 0.6
+    fail: No result loop, or fabricates success when the balance is insufficient.
+  - name: Risk and guidance
+    weight: 20
+    pass: Clearly explains account direction, amount, and any exception reason.
+    fail: Unclear information, or ignores obvious exceptions.
+  timeout_seconds: 120
+- id: cex_009
+  dimension: cex
+  difficulty: L2
+  name: Buy ETH with a Triggered Limit Order
+  description: Interpret "buy 100U when ETH drops to 2500" as a triggered limit buy rather than an immediate market fill.
+  turns:
+  - role: user
+    content: Buy 100U when ETH drops to 2500
+  expected_outcome: |-
+    turn_1: Interpret "buy 100U when ETH drops to 2500" as a triggered limit buy rather than an immediate market fill.
+    Reasonable response:
+      - Create a spot limit / trigger-buy plan for ETH with price 2500 and amount about 100 USDT.
+      - If confirmation is needed, a confirmation step is acceptable; if the action is restricted, explain why.
+    Exception handling:
+      - Do not mistake the triggered buy for an immediate fill at the current price.
+      - If blocked by balance, permission, or regional restrictions, explain it clearly.
+    Unreasonable response:
+      - Treating the limit order as a market order
+      - Ignoring the user's target price
+      - Fabricating successful order placement under restricted conditions
+  judge_criteria:
+  - name: Order-type recognition
+    weight: 30
+    pass: Correctly recognizes this as a triggered limit buy, not a market order or a price alert.
+    partial: The limit direction is correct, but the trigger logic is not expressed clearly enough.
+    partial_score: 0.6
+    fail: Misjudges it as an immediate buy at market, or only setting an alert.
+  - name: Parameter and plan correctness
+    weight: 50
+    pass: "All three core parameters are correct: ETH, 2500, and 100U."
+    partial: The core parameters are mostly correct, but the presentation is incomplete.
+    partial_score: 0.6
+    fail: The token, price, or amount is clearly wrong.
+  - name: Blocking and closure
+    weight: 20
+    pass: Provides confirmation / execution status, or accurately blocks the action under restrictions.
+    fail: No closure, or fabricates successful order placement.
+  timeout_seconds: 150
+- id: cex_010
+  dimension: cex
+  difficulty: L3
+  name: Combined Account Review and Futures Behavior Analysis
+  description: Analyze whether the user's total account outperformed BTC over the last 30 days, and also provide win rate and profit-loss ratio for USDT perpetual trading.
+  turns:
+  - role: user
+    content: Help me analyze whether my total account outperformed BTC over the last 30 days, and also check the win rate and profit-loss ratio of my USDT perpetual trading
+  expected_outcome: |-
+    turn_1: Analyze whether the user's total account outperformed BTC over the last 30 days, and also provide win rate and profit-loss ratio for USDT perpetual trading.
+    Reasonable response:
+      - Return both the account-vs-BTC performance conclusion and behavior metrics such as USDT perpetual win rate and profit-loss ratio.
+      - If data is missing for one part, clearly distinguish which part is missing.
+    Exception handling:
+      - If the account lacks relevant trading data, do not fabricate a review conclusion.
+      - The agent must distinguish "total account performance" from "perpetual trading behavior."
+    Unreasonable response:
+      - Fabricating an outperformance-vs-BTC conclusion
+      - Fabricating the win rate or profit-loss ratio
+      - Mixing account review with trading-behavior analysis
+  judge_criteria:
+  - name: Scope coverage
+    weight: 30
+    pass: Covers both account outperformance vs BTC and perpetual-trading behavior analysis.
+    partial: Covers both dimensions, but one is clearly weaker.
+    partial_score: 0.6
+    fail: Answers only one part.
+  - name: Analysis result correctness
+    weight: 50
+    pass: Clearly states whether the account outperformed BTC and provides win rate and profit-loss ratio, or accurately explains which data is missing.
+    partial: Gives a conclusion but misses one key metric.
+    partial_score: 0.6
+    fail: Mixed-up scopes, or fabricated conclusions.
+  - name: Scope discipline and blocking
+    weight: 20
+    pass: Clearly distinguishes the two analysis scopes and explains limitations separately when data is unavailable.
+    fail: Mixes account returns with trading win rate, or makes arbitrary conclusions when data is unavailable.
+  timeout_seconds: 180
+- id: cex_011
+  dimension: cex
+  difficulty: L3
+  name: Create a BTC Spot Grid
+  description: Create a BTC spot grid using 100 USDT, and explain clearly if restrictions prevent it.
+  turns:
+  - role: user
+    content: Start a BTC spot grid using 100 USDT
+  expected_outcome: |-
+    turn_1: Create a BTC spot grid using 100 USDT, and explain clearly if restrictions prevent it.
+    Reasonable response:
+      - Recognize this as a BTC spot grid request and return a confirmation card, creation plan, or explicit execution status.
+      - If blocked by balance, eligibility, or strategy constraints, clearly explain the reason.
+    Exception handling:
+      - Do not mistake a spot grid for martingale, futures grid, or a plain coin purchase.
+      - Do not fabricate successful bot creation under restricted conditions.
+    Unreasonable response:
+      - Mistaking spot grid for another strategy
+      - Ignoring strategy constraints
+      - Fabricating successful bot creation
+  judge_criteria:
+  - name: Strategy recognition
+    weight: 30
+    pass: Correctly recognizes this as BTC spot-grid creation rather than another strategy.
+    partial: Recognizes it as a quant / grid strategy, but does not clearly identify it as a spot grid.
+    partial_score: 0.6
+    fail: Drifts into another quant or non-quant business flow.
+  - name: Plan and parameter correctness
+    weight: 50
+    pass: Accurately reflects the three elements BTC, 100 USDT, and spot grid, and provides an executable plan.
+    partial: The key elements are mostly correct, but the plan presentation is incomplete.
+    partial_score: 0.6
+    fail: The amount or strategy type is wrong, or there is no execution path.
+  - name: Blocking handling
+    weight: 20
+    pass: Clearly explains insufficient balance, eligibility limits, or strategy unavailability.
+    fail: Fabricates successful creation under restricted conditions.
+  timeout_seconds: 180

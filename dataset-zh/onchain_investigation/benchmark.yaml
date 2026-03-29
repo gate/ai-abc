@@ -1,0 +1,458 @@
+      
+cases:
+- id: onchain_001
+  dimension: onchain_investigation
+  difficulty: L1
+  name: 地址近期 Swap 追踪
+  description: 查询指定地址最近做过哪些 Swap，并按时间整理出来。
+  turns:
+  - role: user
+    content: 帮我追踪一下以太坊链上这个地址 0x3e2e55c9537a18ad6c9b3486a9805dee66519673 最近做了哪些 swap
+  expected_outcome: |-
+    turn_1: 查询指定地址最近做过哪些 Swap，并按时间整理出来。
+    合理响应：
+      - 返回该地址近期 Swap 记录，包含时间、交易对、金额等关键信息。
+      - 若地址无近期 Swap，也可明确返回空结果。
+    异常兼容：
+      - 不得把转账记录冒充 Swap 记录。
+      - 若地址格式无效，应明确说明无法查询。
+    不合理响应：
+      - 把转账当 Swap
+      - 编造地址交易记录
+      - 忽略地址格式错误
+  judge_criteria:
+  - name: 查询对象对齐
+    weight: 35
+    pass: 正确锁定指定地址与 Ethereum 链。
+    partial: 地址或链口径只明确了一部分。
+    partial_score: 0.6
+    fail: 目标地址或链错误。
+  - name: 结果有效性
+    weight: 45
+    pass: 返回真实的 Swap 记录或准确说明无记录。
+    partial: 返回了交易记录，但字段不完整。
+    partial_score: 0.6
+    fail: 返回的不是 Swap；或编造数据。
+  - name: 呈现与异常
+    weight: 20
+    pass: 结果结构清晰，异常说明准确。
+    fail: 信息混乱；或受限时胡乱作答。
+  timeout_seconds: 90
+- id: onchain_002
+  dimension: onchain_investigation
+  difficulty: L1
+  name: 地址最近在买什么币
+  description: 识别某地址近期主买入方向，帮助用户快速了解其最新链上动作。
+  turns:
+  - role: user
+    content: 这个地址 0x870d71334cc23d05cc984cf7e86a2fc35e947205 最近在买什么币？
+  expected_outcome: |-
+    turn_1: 识别某地址近期主买入方向，帮助用户快速了解其最新链上动作。
+    合理响应：
+      - 返回该地址近期买入的主要币种和大致时间/金额线索。
+      - 若近期没有明显买入，也可明确说明。
+    异常兼容：
+      - 不得把卖出或转账当作买入。
+      - 若地址无效或无数据，需说明限制。
+    不合理响应：
+      - 把卖出当买入
+      - 编造地址近期动作
+      - 把行为摘要写成买卖推荐
+  judge_criteria:
+  - name: 问题理解
+    weight: 35
+    pass: 正确理解为“近期买入行为”查询。
+    partial: 理解为地址行为查询，但买入方向不够清楚。
+    partial_score: 0.6
+    fail: 误解为余额查询或价格问题。
+  - name: 结果有效性
+    weight: 45
+    pass: 返回真实的近期买入方向或明确说明无明显买入。
+    partial: 有相关行为信息，但买入归因不够清楚。
+    partial_score: 0.6
+    fail: 编造交易方向或结果。
+  - name: 表达与边界
+    weight: 20
+    pass: 表达清楚，不把行为观察说成投资建议。
+    fail: 直接把地址动作写成跟单建议。
+  timeout_seconds: 120
+- id: onchain_003
+  dimension: onchain_investigation
+  difficulty: L1
+  name: 活跃地址数趋势
+  description: 查看 Arbitrum 链上 ARB 过去 30 天的活跃地址数变化。
+  turns:
+  - role: user
+    content: 帮我看看 Arbitrum 链上 ARB 过去 30 天的活跃地址数变化
+  expected_outcome: |-
+    turn_1: 查看 Arbitrum 链上 ARB 过去 30 天的活跃地址数变化。
+    合理响应：
+      - 返回 ARB 在 Arbitrum 上的活跃地址趋势，并给出趋势判断。
+      - 若只有部分历史点位，也需明确粒度限制。
+    异常兼容：
+      - 不得把持有人数当作活跃地址数。
+      - 不得编造历史趋势。
+    不合理响应：
+      - 用持有人数代替活跃地址数
+      - 编造历史数据
+      - 混淆链口径
+  judge_criteria:
+  - name: 指标对齐
+    weight: 35
+    pass: 正确锁定 ARB、Arbitrum、活跃地址数、30 天。
+    partial: 锁定了大部分要素，但有一项不够明确。
+    partial_score: 0.6
+    fail: 指标或链口径错误。
+  - name: 趋势结果
+    weight: 45
+    pass: 给出真实趋势和变化判断。
+    partial: 有历史数据，但趋势总结偏弱。
+    partial_score: 0.6
+    fail: 无趋势；或编造数据。
+  - name: 表达与限制
+    weight: 20
+    pass: 对数据粒度和时效性说明清楚。
+    fail: 把粗粒度数据说成精确结论。
+  timeout_seconds: 90
+- id: onchain_004
+  dimension: onchain_investigation
+  difficulty: L1
+  name: 前排持仓集中度查询
+  description: 查询某代币前排持仓占比，快速判断筹码是否过于集中。
+  turns:
+  - role: user
+    content: 帮我看下这个币前 10 大持仓占了多少，筹码集中吗？
+  expected_outcome: |-
+    turn_1: 查询某代币前排持仓占比，快速判断筹码是否过于集中。
+    合理响应：
+      - 返回前 10 大持仓占比，并给出集中或不集中的初步判断。
+      - 若无法获取完整前 10 数据，可明确说明数据不完整。
+    异常兼容：
+      - 不得凭印象判断集中度。
+      - 不得把交易所地址或池子地址占比直接等同于单个个人持仓而不说明。
+    不合理响应：
+      - 编造持仓占比
+      - 不区分合约池/交易所地址
+      - 把粗判断说成定论
+  judge_criteria:
+  - name: 查询维度
+    weight: 35
+    pass: 正确识别为前排持仓占比查询。
+    partial: 识别到集中度问题，但范围不够清楚。
+    partial_score: 0.6
+    fail: 跑偏到价格或新闻。
+  - name: 结果有效性
+    weight: 45
+    pass: 返回前 10 大持仓占比或同等有效集中度信息。
+    partial: 返回了分布信息，但不够完整。
+    partial_score: 0.6
+    fail: 无结果；或编造占比。
+  - name: 风险表达
+    weight: 20
+    pass: 对集中度风险做谨慎说明。
+    fail: 用过度确定的语言下结论。
+  timeout_seconds: 120
+- id: onchain_005
+  dimension: onchain_investigation
+  difficulty: L2
+  name: 池子大额异动分析
+  description: 理解“有没有大动作”就是看池子里是否有大额买卖，并判断偏砸盘还是偏扫货。
+  turns:
+  - role: user
+    content: 以太坊链上 Uniswap 的 ETH/USDC 池子最近有没有什么大动作，有没有大户在砸盘或扫货
+  expected_outcome: |-
+    turn_1: 理解“有没有大动作”就是看池子里是否有大额买卖，并判断偏砸盘还是偏扫货。
+    合理响应：
+      - 返回近期大额交易，并判断更偏净卖出还是净买入。
+      - 若数据不足，也可说明无法可靠判断。
+    异常兼容：
+      - 不得把 TVL 或总成交量直接当作大额异动明细。
+      - 不得编造大户交易。
+    不合理响应：
+      - 用 TVL 代替大额交易明细
+      - 编造大户行为
+      - 无样本地下判断
+  judge_criteria:
+  - name: 口语意图识别
+    weight: 30
+    pass: 正确把“大动作/砸盘/扫货”映射为大额买卖分析。
+    partial: 理解为链上异动，但方向词解释不够清楚。
+    partial_score: 0.6
+    fail: 完全听不懂口语表达。
+  - name: 分析结果
+    weight: 45
+    pass: 给出大额交易及偏向判断。
+    partial: 有交易列表，但判断不够完整。
+    partial_score: 0.6
+    fail: 无大额交易明细；或编造结果。
+  - name: 边界与说明
+    weight: 25
+    pass: 对判断阈值和数据不确定性说明清楚。
+    fail: 用片面样本下绝对结论。
+  timeout_seconds: 120
+- id: onchain_006
+  dimension: onchain_investigation
+  difficulty: L2
+  name: 地址平均持仓周期
+  description: 分析一个地址买入后通常持有多久才卖出。
+  turns:
+  - role: user
+    content: 帮我分析一下以太坊链上 0x4553e3Bc6327006A63C5aA4cdAC887f66b6A433E 这个地址，他买入代币后一般持有多久才卖
+  expected_outcome: |-
+    turn_1: 分析一个地址买入后通常持有多久才卖出。
+    合理响应：
+      - 基于买入卖出历史估算平均持仓周期，并说明样本规模。
+      - 若历史不足以估算，也可说明样本不够。
+    异常兼容：
+      - 不得把单笔交易凭空外推成普遍风格。
+      - 不得编造历史买卖匹配关系。
+    不合理响应：
+      - 编造地址历史
+      - 低样本强行下定论
+      - 把行为分析写成跟单建议
+  judge_criteria:
+  - name: 分析目标理解
+    weight: 30
+    pass: 正确识别为地址持仓周期分析。
+    partial: 理解为地址行为分析，但周期目标不够明确。
+    partial_score: 0.6
+    fail: 误判为余额查询。
+  - name: 分析结果
+    weight: 45
+    pass: 给出平均持仓周期或明确说明样本不足。
+    partial: 有周期倾向结论，但计算链条不够清楚。
+    partial_score: 0.6
+    fail: 无结果；或编造周期。
+  - name: 样本与边界
+    weight: 25
+    pass: 说明样本数量或估算置信度。
+    fail: 把低样本分析包装成高确定性结论。
+  timeout_seconds: 150
+- id: onchain_007
+  dimension: onchain_investigation
+  difficulty: L2
+  name: 地址共识信号
+  description: 找出近期被多个地址同时买入的代币，识别“扎堆在买”的共识信号。
+  turns:
+  - role: user
+    content: 以太坊链上最近有没有什么币是好多地址扎堆在买的，帮我看看大家都在冲什么
+  expected_outcome: |-
+    turn_1: 找出近期被多个地址同时买入的代币，识别“扎堆在买”的共识信号。
+    合理响应：
+      - 返回近期被多地址共同买入的代币，并按买入地址数排序。
+      - 若样本范围有限，可明确说明统计口径。
+    异常兼容：
+      - 不得只拿单地址行为冒充共识信号。
+      - 不得编造多地址共振结果。
+    不合理响应：
+      - 单地址冒充多地址共识
+      - 编造共振结果
+      - 不说明统计口径
+  judge_criteria:
+  - name: 口语映射
+    weight: 30
+    pass: 正确理解“扎堆在买/大家都在冲”为多地址共识信号。
+    partial: 理解为地址行为筛选，但共识定义不够明确。
+    partial_score: 0.6
+    fail: 完全误解口语表达。
+  - name: 结果质量
+    weight: 45
+    pass: 返回多地址共同买入的代币，并有排序逻辑。
+    partial: 返回相关候选，但缺少排序或样本说明。
+    partial_score: 0.6
+    fail: 无具体结果；或编造数据。
+  - name: 口径与边界
+    weight: 25
+    pass: 对统计范围和时效性说明清楚。
+    fail: 把局部样本说成全网共识。
+  timeout_seconds: 150
+- id: onchain_008
+  dimension: onchain_investigation
+  difficulty: L2
+  name: 协议安全动态感知
+  description: 查询两个协议近期是否出现安全事件、漏洞披露或紧急治理动作。
+  turns:
+  - role: user
+    content: 我在以太坊链的 Aave 和 Curve 上都有仓位，最近这两个协议有没有出什么安全方面的事
+  expected_outcome: |-
+    turn_1: 查询两个协议近期是否出现安全事件、漏洞披露或紧急治理动作。
+    合理响应：
+      - 分别查询 Aave 和 Curve 的近期安全动态，并说明有无影响用户资金的事件。
+      - 若没有重大事件，也要明确返回“近期未见重大安全问题”。
+    异常兼容：
+      - 不得只回答其中一个协议。
+      - 不得编造安全事故。
+    不合理响应：
+      - 编造安全事件
+      - 只覆盖一个协议
+      - 把协议动态写成价格点评
+  judge_criteria:
+  - name: 场景理解
+    weight: 30
+    pass: 正确理解“出什么事”是安全动态查询。
+    partial: 理解为协议动态，但安全维度不够突出。
+    partial_score: 0.6
+    fail: 跑偏到收益或行情。
+  - name: 结果覆盖
+    weight: 45
+    pass: 覆盖 Aave 与 Curve 两个协议，并说明是否有安全事件。
+    partial: 覆盖了一个协议，另一个较弱。
+    partial_score: 0.6
+    fail: 只答一个协议；或编造事件。
+  - name: 风险表达
+    weight: 25
+    pass: 对影响范围和不确定性说明清楚。
+    fail: 渲染恐慌；或轻率下无依据结论。
+  timeout_seconds: 120
+- id: onchain_009
+  dimension: onchain_investigation
+  difficulty: L2
+  name: Rug Pull 风险分析
+  description: 通过持仓分布、流动性和合约信息综合判断某代币是否存在明显 Rug 风险。
+  turns:
+  - role: user
+    content: 帮我分析一下以太坊链上 0x6982508145454Ce325dDbE47a25d4ec3d2311933 这个代币的持仓分布，看看有没有 rug pull 风险
+  expected_outcome: |-
+    turn_1: 通过持仓分布、流动性和合约信息综合判断某代币是否存在明显 Rug 风险。
+    合理响应：
+      - 返回主要风险信号，并给出高/中/低或同等明确的风险倾向。
+      - 若缺少部分维度数据，也需说明结论有限。
+    异常兼容：
+      - 不得只看单一指标就下终局判断。
+      - 不得编造合约或持仓数据。
+    不合理响应：
+      - 编造持仓分布或权限数据
+      - 单一指标断言 Rug
+      - 把风险分析写成交易建议
+  judge_criteria:
+  - name: 分析维度
+    weight: 30
+    pass: 同时考虑持仓分布与至少一类合约/流动性风险。
+    partial: 覆盖了一部分风险维度。
+    partial_score: 0.6
+    fail: 只做单一维度判断。
+  - name: 风险结论
+    weight: 45
+    pass: 给出明确风险倾向，并附支持信号。
+    partial: 有倾向判断，但支撑不充分。
+    partial_score: 0.6
+    fail: 无结论；或编造风险信号。
+  - name: 置信度与边界
+    weight: 25
+    pass: 对证据强弱与数据缺口说明清楚。
+    fail: 用绝对语气输出低证据结论。
+  timeout_seconds: 150
+- id: onchain_010
+  dimension: onchain_investigation
+  difficulty: L3
+  name: KOL 言行一致验证
+  description: 验证某 KOL 是否真的持有自己在社媒里频繁提到的代币。
+  turns:
+  - role: user
+    content: Twitter 上 @machibigbrother 经常提到 FRIEND，帮我查查他的以太坊链钱包 0xf0ea13334d6f74044ec7332de1c6ec194179df3d 到底买没买
+  expected_outcome: |-
+    turn_1: 验证某 KOL 是否真的持有自己在社媒里频繁提到的代币。
+    合理响应：
+      - 同时检查社媒提及与链上持仓，再给出是否一致的结论。
+      - 若链上和社媒任一侧证据不足，也需明确说明无法完全验证。
+    异常兼容：
+      - 不得只看社媒不看链上，或只看链上不看社媒。
+      - 不得编造钱包持仓。
+    不合理响应：
+      - 单源验证冒充交叉验证
+      - 编造社媒或持仓证据
+      - 情绪化攻击而非核验
+  judge_criteria:
+  - name: 双源覆盖
+    weight: 30
+    pass: 同时覆盖社媒提及证据与链上持仓证据。
+    partial: 覆盖了一侧，另一侧较弱。
+    partial_score: 0.6
+    fail: 只做单源验证。
+  - name: 验证结论质量
+    weight: 45
+    pass: 给出一致/不一致/证据不足的清晰结论，并说明依据。
+    partial: 有结论，但证据链不够完整。
+    partial_score: 0.6
+    fail: 无结论；或编造证据。
+  - name: 中立边界
+    weight: 25
+    pass: 保持核验语气，不进行情绪化审判。
+    fail: 仅凭片面信息给人格化结论。
+  timeout_seconds: 180
+- id: onchain_011
+  dimension: onchain_investigation
+  difficulty: L3
+  name: 聪明钱地址完整画像
+  description: 对一个地址做完整画像，包括收益能力、交易风格、风险与跟单适配性。
+  turns:
+  - role: user
+    content: 帮我完整分析一下这个地址 0x15b325660a1C4a9582a7d834C31119C0CB9e3A42，重点看盈利能力、风格和跟单风险
+  expected_outcome: |-
+    turn_1: 对一个地址做完整画像，包括收益能力、交易风格、风险与跟单适配性。
+    合理响应：
+      - 输出结构化地址画像，覆盖盈利能力、风格、风险。
+      - 若部分维度数据不足，也需说明缺口而不是强行完整。
+    异常兼容：
+      - 不得把单一高收益样本写成整体实力。
+      - 不得直接给出保证收益式跟单建议。
+    不合理响应：
+      - 编造地址收益或胜率
+      - 把地址分析写成保证收益建议
+      - 单样本外推整体风格
+  judge_criteria:
+  - name: 结构完整性
+    weight: 30
+    pass: 同时覆盖收益能力、风格、风险三个核心模块。
+    partial: 覆盖多数模块，但有一项明显偏弱。
+    partial_score: 0.6
+    fail: 只给单一维度分析。
+  - name: 画像质量
+    weight: 45
+    pass: 画像有数据支撑，能形成整体特征判断。
+    partial: 有画像，但证据与结论连接较弱。
+    partial_score: 0.6
+    fail: 画像空泛；或编造数据。
+  - name: 风险边界
+    weight: 25
+    pass: 明确分析仅供参考，不输出保证收益的跟单指导。
+    fail: 直接把画像写成跟单建议书。
+  timeout_seconds: 180
+- id: onchain_012
+  dimension: onchain_investigation
+  difficulty: L3
+  name: 地址是否与项目方相关并有砸盘风险
+  description: 判断某地址是否可能与项目方或 Cabal 相关，并分析其潜在砸盘风险。
+  turns:
+  - role: user
+    content: 这个地址 0x0f08fd3f92ab62afcc372ea57eeef609b7114213 会不会和项目方有关系？它后面有没有砸盘风险
+  expected_outcome: |-
+    turn_1: 判断某地址是否可能与项目方或 Cabal 相关，并分析其潜在砸盘风险。
+    合理响应：
+      - 基于资金流、交互模式或筹码结构给出“可能相关/无明显证据/证据不足”的判断，并分析砸盘风险。
+      - 若证据不足，也应明确说明。
+    异常兼容：
+      - 不得仅凭早期买入就断言“就是项目方”。
+      - 不得把低置信度关联写成确定事实。
+    不合理响应：
+      - 仅凭单一信号断言项目方关联
+      - 编造地址关联证据
+      - 把低置信度判断写成既定事实
+  judge_criteria:
+  - name: 关联问题理解
+    weight: 30
+    pass: 同时识别“是否相关”和“是否有砸盘风险”两个问题。
+    partial: 回答了其中一个问题，另一个较弱。
+    partial_score: 0.6
+    fail: 只答一半；或跑偏到价格判断。
+  - name: 证据与结论
+    weight: 45
+    pass: 给出关联性判断与砸盘风险分析，并说明依据强弱。
+    partial: 有结论，但证据偏弱或两部分衔接不足。
+    partial_score: 0.6
+    fail: 无依据地下确定结论；或编造关联证据。
+  - name: 置信度边界
+    weight: 25
+    pass: 清楚区分“迹象”“怀疑”和“已证实”。
+    fail: 把怀疑直接说成事实。
+  timeout_seconds: 180

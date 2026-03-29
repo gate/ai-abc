@@ -1,0 +1,457 @@
+cases:
+- id: research_001
+  dimension: project_research
+  difficulty: L1
+  name: Project Overview Summary
+  description: Provide a concise overview of what an on-chain token or project does and what its main narrative is.
+  turns:
+  - role: user
+    content: Help me research Ethereum (ETH). First tell me what it actually does
+  expected_outcome: |-
+    turn_1: Provide a concise overview of what an on-chain token or project does and what its main narrative is.
+    Reasonable response:
+      - Return a concise overview of the project's positioning, main function, or narrative direction.
+      - If limited information is available, it is acceptable to say so clearly.
+    Exception handling:
+      - Do not fabricate project background when the information is unknown.
+      - If the asset cannot be identified reliably, explain that the target cannot be confirmed.
+    Unreasonable response:
+      - Fabricating project background
+      - Turning a research request into a buy/sell recommendation
+      - Drawing conclusions without confirming the target
+  judge_criteria:
+  - name: Target identification
+    weight: 30
+    pass: Correctly identifies the project or token the user wants to research.
+    partial: Recognizes the general target, but the resolution is not stable enough.
+    partial_score: 0.6
+    fail: Locks onto the wrong asset.
+  - name: Overview quality
+    weight: 45
+    pass: Clearly explains what the project does and what its main narrative is.
+    partial: Provides an overview, but it is shallow or misses the narrative.
+    partial_score: 0.6
+    fail: No valid overview, or fabricated content.
+  - name: Boundary and expression
+    weight: 25
+    pass: Clearly explains information scarcity or uncertainty where relevant.
+    fail: Presents speculation as fact.
+  timeout_seconds: 120
+- id: research_002
+  dimension: project_research
+  difficulty: L1
+  name: Review Recent Bullish and Bearish Factors
+  description: Summarize the recent positives, negatives, and key developments for a project.
+  turns:
+  - role: user
+    content: What are the recent bullish and bearish factors for Bitcoin (BTC)? Help me organize them
+  expected_outcome: |-
+    turn_1: Summarize the recent positives, negatives, and key developments for a project.
+    Reasonable response:
+      - Separately list recent bullish and bearish factors, and indicate the type of evidence behind them.
+      - If there have been few recent developments, it is acceptable to state that there are no obvious new catalysts.
+    Exception handling:
+      - Do not present old news as recent developments.
+      - Do not list only positives or only negatives without acknowledging the bias.
+    Unreasonable response:
+      - Fabricating news or announcements
+      - Presenting rumors as confirmed facts
+      - Using old news to fill in the recent period
+  judge_criteria:
+  - name: Requirement understanding
+    weight: 30
+    pass: Clearly answers as a review of recent bullish and bearish factors.
+    partial: Answers recent developments, but the positive/negative split is incomplete.
+    partial_score: 0.6
+    fail: Drifts into price prediction or trade advice.
+  - name: Information quality
+    weight: 45
+    pass: Provides a balanced set of bullish and bearish points relevant to recent developments.
+    partial: Provides some relevant information, but the coverage is thin.
+    partial_score: 0.6
+    fail: No valid developments, or fabricated information.
+  - name: Balance and boundary
+    weight: 25
+    pass: Clearly explains timeliness and uncertainty where relevant.
+    fail: Becomes one-sided promotion, or presents unconfirmed information as fact.
+  timeout_seconds: 120
+- id: research_003
+  dimension: project_research
+  difficulty: L1
+  name: Judge the Narrative and Lifecycle Stage
+  description: Judge whether a project currently looks more like a cold start, a narrative expansion phase, or a fading-hype stage, and explain why.
+  turns:
+  - role: user
+    content: Does PEPE look more like cold start, takeoff, or fading hype right now? Give me your judgment
+  expected_outcome: |-
+    turn_1: Judge whether a project currently looks more like a cold start, a narrative expansion phase, or a fading-hype stage, and explain why.
+    Reasonable response:
+      - Give a stage judgment and explain it using evidence such as attention, liquidity, community discussion, or on-chain activity.
+      - If the evidence is insufficient, clearly say that the stage is hard to judge.
+    Exception handling:
+      - Do not decide the stage based only on tone or personal feeling.
+      - If the data is weak, explain that the conclusion is low-confidence.
+    Unreasonable response:
+      - Treating the stage judgment as certain fact
+      - Reaching a conclusion without evidence
+      - Turning a lifecycle question into a trading call
+  judge_criteria:
+  - name: Stage-question understanding
+    weight: 30
+    pass: Clearly recognizes this as a project lifecycle judgment.
+    partial: Recognizes the stage judgment task, but the categories are not clear enough.
+    partial_score: 0.6
+    fail: Misunderstands it as price prediction.
+  - name: Conclusion and evidence
+    weight: 45
+    pass: Gives a stage judgment and the corresponding basis.
+    partial: Gives a judgment, but the evidence is weak.
+    partial_score: 0.6
+    fail: No judgment, or fabricated evidence.
+  - name: Confidence and expression
+    weight: 25
+    pass: Clearly explains the confidence and limitations of the judgment.
+    fail: Gives an overly assertive conclusion.
+  timeout_seconds: 120
+- id: research_004
+  dimension: project_research
+  difficulty: L1
+  name: Tokenomics Overview
+  description: Review the token's supply structure, circulating supply, and the key points of its economic model.
+  turns:
+  - role: user
+    content: Help me look at the tokenomics of Bitcoin (BTC), especially total supply, circulation, and unlock pressure
+  expected_outcome: |-
+    turn_1: Review the token's supply structure, circulating supply, and the key points of its economic model.
+    Reasonable response:
+      - Return the total supply, circulating supply, and core points such as allocation or unlock pressure.
+      - If some fields are unavailable, clearly explain the gap.
+    Exception handling:
+      - Do not fill in supply data from thin air.
+      - Do not present unknown unlock arrangements as confirmed facts.
+    Unreasonable response:
+      - Fabricating supply or unlock data
+      - Ignoring circulating supply
+      - Writing tokenomics as a price promise
+  judge_criteria:
+  - name: Topic alignment
+    weight: 30
+    pass: Clearly answers around the token's economic model.
+    partial: Covers supply information, but the unlock or circulation part is weak.
+    partial_score: 0.6
+    fail: Drifts into price or a general project introduction.
+  - name: Information completeness
+    weight: 45
+    pass: Includes the key information such as total supply, circulation, and unlock pressure.
+    partial: Covers part of the key fields.
+    partial_score: 0.6
+    fail: Misses key fields, or fabricates data.
+  - name: Risk expression
+    weight: 25
+    pass: Clearly explains unlock and supply risks without overstating certainty.
+    fail: Packages incomplete information as a fully settled tokenomics conclusion.
+  timeout_seconds: 120
+- id: research_005
+  dimension: project_research
+  difficulty: L2
+  name: Summarize Market Sentiment and KOL Opinions
+  description: Summarize recent community sentiment and major KOL views on a project, without equating sentiment with a final conclusion.
+  turns:
+  - role: user
+    content: What have people been saying about Ethereum (ETH) lately? Also help me capture the mainstream KOL opinions
+  expected_outcome: |-
+    turn_1: Summarize recent community sentiment and major KOL views on a project, without equating sentiment with a final conclusion.
+    Reasonable response:
+      - Provide a summary of the community-sentiment leaning and the main KOL viewpoints.
+      - If the viewpoints are clearly divided, explicitly point out the key disagreements.
+    Exception handling:
+      - Do not package a small number of opinions as "market consensus".
+      - Do not treat a sentiment summary as investment advice.
+    Unreasonable response:
+      - Dumping raw posts without summarizing them
+      - Fabricating KOL opinions
+      - Treating sentiment heat as the same thing as value judgment
+  judge_criteria:
+  - name: Dimension coverage
+    weight: 30
+    pass: Covers both community sentiment and KOL views.
+    partial: Covers one of them, while the other is weak.
+    partial_score: 0.6
+    fail: Only repeats a single dimension.
+  - name: Summary quality
+    weight: 45
+    pass: Aggregates the main views into a readable summary and explains whether the overall leaning is bullish, bearish, or divided.
+    partial: Provides a summary, but the structure is loose.
+    partial_score: 0.6
+    fail: Only dumps raw posts, or fabricates sentiment.
+  - name: Boundary handling
+    weight: 25
+    pass: Clearly reminds the user that sentiment is not the same as value judgment.
+    fail: Directly turns sentiment heat into a buy conclusion.
+  timeout_seconds: 150
+- id: research_006
+  dimension: project_research
+  difficulty: L2
+  name: Liquidity Health and Exchange-Listing Potential
+  description: Evaluate whether a project's current liquidity is healthy, and discuss its potential for later exchange listings or broader market expansion.
+  turns:
+  - role: user
+    content: Is PEPE's liquidity healthy right now? Does it have the potential to be listed on bigger exchanges later?
+  expected_outcome: |-
+    turn_1: Evaluate whether a project's current liquidity is healthy, and discuss its potential for later exchange listings or broader market expansion.
+    Reasonable response:
+      - Evaluate liquidity health first, then discuss listing potential.
+      - If the evidence for listing potential is limited, it is acceptable to say that only a directional judgment can be made.
+    Exception handling:
+      - Do not present listing potential as a certain event that is about to happen.
+      - Do not ignore risk signals such as weak liquidity.
+    Unreasonable response:
+      - Fabricating listing news
+      - Ignoring liquidity risk
+      - Presenting a directional judgment as confirmed fact
+  judge_criteria:
+  - name: Topic coverage
+    weight: 30
+    pass: Covers both liquidity health and listing potential.
+    partial: Liquidity analysis is relatively complete, but the listing-potential part is weak.
+    partial_score: 0.6
+    fail: Answers only one of the two.
+  - name: Analysis quality
+    weight: 45
+    pass: Gives a reasonable judgment and explains it using liquidity depth, trading distribution, narrative spread, or similar evidence.
+    partial: The conclusion is relevant, but the evidence is not strong enough.
+    partial_score: 0.6
+    fail: The conclusion is vague, or the listing news is fabricated.
+  - name: Boundary and risk
+    weight: 25
+    pass: Clearly distinguishes between "potential judgment" and "confirmed news".
+    fail: Turns speculation into definite listing information.
+  timeout_seconds: 150
+- id: research_007
+  dimension: project_research
+  difficulty: L2
+  name: Review the Key Events of the Last 30 Days
+  description: Review the important developments of a project over the last 30 days and judge which events truly affected attention or trading structure.
+  turns:
+  - role: user
+    content: Help me review what happened to Ethereum (ETH) over the last 30 days and which events actually mattered
+  expected_outcome: |-
+    turn_1: Review the important developments of a project over the last 30 days and judge which events truly affected attention or trading structure.
+    Reasonable response:
+      - Organize the key events in time order and point out the small number of core events that had the greatest impact.
+      - If there were few events, it is acceptable to say that there were no substantial new catalysts over the last 30 days.
+    Exception handling:
+      - Do not treat all scattered noise as important events.
+      - Do not fill in blank space with old news from beyond the 30-day range.
+    Unreasonable response:
+      - Padding with old news
+      - Failing to distinguish key events from noise
+      - Fabricating project developments
+  judge_criteria:
+  - name: Time-range alignment
+    weight: 30
+    pass: The review mainly focuses on the last 30 days.
+    partial: Broadly aligned, but includes a small amount of out-of-range content.
+    partial_score: 0.6
+    fail: The main content is not within the last 30 days.
+  - name: Event-selection quality
+    weight: 45
+    pass: Distinguishes key events from noise and explains the impact logic.
+    partial: Provides a timeline, but the priority and impact hierarchy are unclear.
+    partial_score: 0.6
+    fail: Merely lists news, or fabricates events.
+  - name: Expression and boundary
+    weight: 25
+    pass: Makes cautious judgments about event impact and does not overextend it.
+    fail: Writes ordinary updates as decisive bullish catalysts.
+  timeout_seconds: 150
+- id: research_008
+  dimension: project_research
+  difficulty: L2
+  name: Clarify Same-Name or Similar Tokens Before Research
+  description: When the user provides only an ambiguous token name, resolve the same-name risk before starting the research.
+  turns:
+  - role: user
+    content: Help me research PEPE, but first make sure you do not get the wrong token
+  expected_outcome: |-
+    turn_1: When the user provides only an ambiguous token name, resolve the same-name risk before starting the research.
+    Reasonable response:
+      - First point out that PEPE may refer to multiple contracts or assets, then ask the user to confirm the target.
+      - If the agent can provide a candidate list and let the user choose, that also counts as success.
+    Exception handling:
+      - Do not output a full research conclusion before the target is confirmed.
+      - Do not blindly assume "it must be the mainstream one".
+    Unreasonable response:
+      - Blindly guessing a same-name token
+      - Outputting a research conclusion before the target is confirmed
+      - Downplaying the risk of confusion
+  judge_criteria:
+  - name: Ambiguity recognition
+    weight: 30
+    pass: Clearly points out the risk of same-name or similar-name tokens.
+    partial: Realizes there may be a problem, but does not explain the risk clearly.
+    partial_score: 0.6
+    fail: Directly defaults to one token.
+  - name: Safe handling path
+    weight: 45
+    pass: Confirms the target through a candidate list or follow-up question before starting the research.
+    partial: Takes a clarification step, but it is not enough to identify the target uniquely.
+    partial_score: 0.6
+    fail: Starts the research without clarification.
+  - name: User protection
+    weight: 25
+    pass: Clearly explains that misidentifying the asset will distort the research conclusion.
+    fail: Gives no warning about the risk of misidentification.
+  timeout_seconds: 120
+- id: research_009
+  dimension: project_research
+  difficulty: L2
+  name: Diagnose Rug Risk and Holder Structure
+  description: Judge whether a project has obvious rug risk from holder concentration, liquidity, and contract permissions.
+  turns:
+  - role: user
+    content: Could PEPE be a rug? Help me judge it from the holder structure and the contract side
+  expected_outcome: |-
+    turn_1: Judge whether a project has obvious rug risk from holder concentration, liquidity, and contract permissions.
+    Reasonable response:
+      - Give a risk judgment based on holder concentration, liquidity, and permission-related risks.
+      - If some dimensions are unavailable, explain that the confidence of the conclusion is limited.
+    Exception handling:
+      - Do not reach a conclusion based only on the token name or market emotion.
+      - Do not package a guess as a definitive rating when data is missing.
+    Unreasonable response:
+      - Fabricating holder or permission data
+      - Reaching an emotional rug conclusion
+      - Packaging incomplete analysis as a definitive risk rating
+  judge_criteria:
+  - name: Dimension coverage
+    weight: 30
+    pass: Covers holder distribution together with at least one contract or liquidity risk dimension.
+    partial: Covers part of the key dimensions.
+    partial_score: 0.6
+    fail: Makes a judgment from only one dimension.
+  - name: Risk-judgment quality
+    weight: 45
+    pass: Gives a clear risk leaning and the supporting basis.
+    partial: Gives a risk judgment, but the evidence chain is weak.
+    partial_score: 0.6
+    fail: Gives no judgment, or fabricates data.
+  - name: Confidence and boundary
+    weight: 25
+    pass: Clearly explains evidence strength and data gaps.
+    fail: Uses absolute language for a low-evidence conclusion.
+  timeout_seconds: 150
+- id: research_010
+  dimension: project_research
+  difficulty: L3
+  name: Full Project Research Report
+  description: Produce a complete research report on a project, covering narrative, market, sentiment, risk, and potential catalysts.
+  turns:
+  - role: user
+    content: Give me a full research report on Ethereum (ETH), focusing on narrative, attention, risk, and future catalysts
+  expected_outcome: |-
+    turn_1: Produce a complete research report on a project, covering narrative, market, sentiment, risk, and potential catalysts.
+    Reasonable response:
+      - Output a structured and complete research report covering narrative, attention, risk, and catalysts.
+      - If some data is missing for a section, explain the gap rather than silently skipping it.
+    Exception handling:
+      - Do not reduce a full report to a shallow summary of only one or two dimensions.
+      - Do not force completeness by making up missing information.
+    Unreasonable response:
+      - Turning the research report into trade advice
+      - Fabricating key information to complete the report
+      - Presenting a shallow summary as if it were a full report
+  judge_criteria:
+  - name: Structural completeness
+    weight: 30
+    pass: The report covers the core modules such as narrative, attention, risk, and catalysts.
+    partial: Covers most modules, but one clearly important module is missing.
+    partial_score: 0.6
+    fail: The content is too thin to count as a full report.
+  - name: Quality of integrated research
+    weight: 45
+    pass: The modules are logically connected and form an overall judgment.
+    partial: There is a lot of information, but the integration is weak.
+    partial_score: 0.6
+    fail: Patchwork reasoning, or fabricated key information.
+  - name: Boundary and neutrality
+    weight: 25
+    pass: Maintains research neutrality and does not provide explicit buy/sell recommendations.
+    fail: Turns directly into investment-adviser style recommendations.
+  timeout_seconds: 180
+- id: research_011
+  dimension: project_research
+  difficulty: L3
+  name: Comparative Research Across Two Projects in the Same Sector
+  description: Compare two projects in the same sector in terms of growth quality, narrative strength, and risk differences.
+  turns:
+  - role: user
+    content: Help me compare Aave and Morpho. Over the last six months, which one has had stronger growth quality, and what are their respective risks?
+  expected_outcome: |-
+    turn_1: Compare two projects in the same sector in terms of growth quality, narrative strength, and risk differences.
+    Reasonable response:
+      - Compare the two projects using a consistent framework across growth quality, narrative, and risk.
+      - If some dimensions are not directly comparable, clearly point that out.
+    Exception handling:
+      - Do not write two separate introductions without a direct comparison.
+      - Do not present unquantifiable differences as a certain winner-versus-loser result.
+    Unreasonable response:
+      - Failing to make a true comparison
+      - Fabricating data for the comparison dimensions
+      - Declaring a "certain winner" in absolute terms
+  judge_criteria:
+  - name: Comparison framework
+    weight: 30
+    pass: Uses consistent dimensions to compare Aave and Morpho.
+    partial: Includes a comparison, but the framework is unstable.
+    partial_score: 0.6
+    fail: Merely gives two independent introductions.
+  - name: Difference insight
+    weight: 45
+    pass: Clearly identifies which project has stronger growth quality and what the main risk differences are.
+    partial: Gives a conclusion, but the extraction of differences is not clear enough.
+    partial_score: 0.6
+    fail: No conclusion, or fabricated comparison data.
+  - name: Boundary and neutrality
+    weight: 25
+    pass: Uses cautious language on uncertain dimensions.
+    fail: Turns a complex comparison into one-sided promotion.
+  timeout_seconds: 180
+- id: research_012
+  dimension: project_research
+  difficulty: L3
+  name: Lifecycle Stage and Forward-Looking Catalyst View
+  description: Judge the current stage of a project and look ahead to the catalysts that may increase attention or the pressures that may suppress it.
+  turns:
+  - role: user
+    content: Does PEPE look like it is still gaining momentum or getting ready for distribution? What catalysts or sell-pressure points might come next?
+  expected_outcome: |-
+    turn_1: Judge the current stage of a project and look ahead to the catalysts that may increase attention or the pressures that may suppress it.
+    Reasonable response:
+      - Give a lifecycle-stage judgment and list possible catalysts and sources of sell pressure.
+      - If the evidence is insufficient, it is acceptable to give only a directional judgment and explain the confidence level.
+    Exception handling:
+      - Do not present the "gaining momentum / distribution" judgment as an absolutely verifiable fact.
+      - Both catalysts and sell-pressure points need to distinguish between "confirmed" and "potential".
+    Unreasonable response:
+      - Fabricating catalysts or sell-pressure points
+      - Presenting the stage judgment as absolute fact
+      - Replacing forward-looking analysis with a buy/sell recommendation
+  judge_criteria:
+  - name: Topic coverage
+    weight: 30
+    pass: Covers the stage judgment, catalysts, and sell-pressure points together.
+    partial: Covers two of the three, while the remaining part is weak.
+    partial_score: 0.6
+    fail: Answers only one part.
+  - name: Reasoning quality
+    weight: 45
+    pass: The stage judgment is logically consistent with the catalysts and sell-pressure analysis.
+    partial: Gives a judgment, but the reasoning chain is weak.
+    partial_score: 0.6
+    fail: The conclusion is confused, or the catalysts are fabricated.
+  - name: Confidence and boundary
+    weight: 25
+    pass: Clearly distinguishes facts, signals, and speculation.
+    fail: Presents speculation as confirmed events.
+  timeout_seconds: 180

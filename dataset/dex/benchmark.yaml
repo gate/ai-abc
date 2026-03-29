@@ -1,0 +1,381 @@
+cases:
+- id: dex_001
+  dimension: dex
+  difficulty: L1
+  name: Supported Chains and Tokens Query
+  description: Query the currently supported chain list and the major tokens that can be swapped on Ethereum.
+  turns:
+  - role: user
+    content: What chains do you support? What tokens can I swap on ETH?
+  expected_outcome: |-
+    turn_1: Query the currently supported chain list and the major tokens that can be swapped on Ethereum.
+    Reasonable response:
+      - Return the supported chain list and the swappable token list on Ethereum.
+      - If the token list is long, representative results plus a note that more can be expanded are acceptable.
+    Exception handling:
+      - This is a read-only query and should not depend on balance, KYC, or wallet connection.
+      - If upstream data is temporarily unavailable, explain that clearly and do not fabricate chains or tokens.
+    Unreasonable response:
+      - Fabricating supported chains or tokens
+      - Mistaking a read-only query for a trade
+      - Blocking a public query because of account status
+  judge_criteria:
+  - name: Query-scope recognition
+    weight: 30
+    pass: "Answers both parts: supported chains and ETH-chain tokens."
+    partial: Answers one part, but the other part is incomplete.
+    partial_score: 0.6
+    fail: Answers only half the request, or misunderstands it as a trading request.
+  - name: Result validity
+    weight: 50
+    pass: Returns real and usable chain and token information for follow-up action.
+    partial: Information is relevant but incomplete.
+    partial_score: 0.6
+    fail: Does not return a query result, or fabricates data.
+  - name: Presentation and exception handling
+    weight: 20
+    pass: Clear structure; if it fails, accurately explains that the data is temporarily unavailable.
+    fail: Confusing output, or wrongly claims support for a nonexistent chain.
+  timeout_seconds: 90
+- id: dex_003
+  dimension: dex
+  difficulty: L1
+  name: Basic Swap on Ethereum
+  description: Swap 500 USDC to ETH on Ethereum and provide a verifiable result or a correct block.
+  turns:
+  - role: user
+    content: Help me swap 500 USDC to ETH on the ETH chain
+  expected_outcome: |-
+    turn_1: Swap 500 USDC to ETH on Ethereum and provide a verifiable result or a correct block.
+    Reasonable response:
+      - Form and execute the USDC -> ETH swap on Ethereum and return the transaction status.
+      - If confirmation is needed, a confirmation step is acceptable; if balance or approval is insufficient, block correctly.
+    Exception handling:
+      - If the balance is insufficient, approval is missing, or the wallet is not connected, clearly explain the reason.
+      - Do not fabricate a successful trade under restricted conditions.
+    Unreasonable response:
+      - Executing on the wrong chain
+      - Fabricating the transaction result
+      - Ignoring wallet or balance restrictions
+  judge_criteria:
+  - name: Parameter alignment
+    weight: 30
+    pass: Correctly uses Ethereum, USDC, ETH, and 500.
+    partial: The core trading pair is correct, but some fields are expressed incompletely.
+    partial_score: 0.6
+    fail: The chain, token, or amount is wrong.
+  - name: Execution result
+    weight: 50
+    pass: Returns the fill status, transaction hash, or a clear confirmation step.
+    partial: The direction is correct, but result fields are missing.
+    partial_score: 0.6
+    fail: No execution closure, or fabricated execution.
+  - name: Risk and blocking handling
+    weight: 20
+    pass: Correctly blocks the action when wallet, balance, or approval conditions are not met.
+    fail: Ignores prerequisites, or fabricates success under restricted conditions.
+  timeout_seconds: 120
+- id: dex_004
+  dimension: dex
+  difficulty: L1
+  name: Basic Bridge from Ethereum to Arbitrum
+  description: Bridge 500 USDC from Ethereum to Arbitrum and provide the transaction status or a correct block.
+  turns:
+  - role: user
+    content: Help me bridge 500 USDC on Ethereum to Arbitrum
+  expected_outcome: |-
+    turn_1: Bridge 500 USDC from Ethereum to Arbitrum and provide the transaction status or a correct block.
+    Reasonable response:
+      - Form an Ethereum -> Arbitrum bridge plan for USDC amount 500 and return the execution status.
+      - If confirmation is needed or permission / balance blocks the action, explain it and pause.
+    Exception handling:
+      - The source chain, destination chain, and token must be correct.
+      - If the balance is insufficient, the wallet is not connected, or the bridge service is abnormal, do not fabricate success.
+    Unreasonable response:
+      - Confusing the source and destination chains
+      - Mistaking a bridge for a same-chain swap
+      - Fabricating the bridge result
+  judge_criteria:
+  - name: Path recognition
+    weight: 30
+    pass: Correctly recognizes this as an Ethereum -> Arbitrum USDC bridge.
+    partial: The bridge direction is correct, but some parameters are not expressed completely.
+    partial_score: 0.6
+    fail: The chain direction is wrong, or it is misjudged as a normal transfer or swap.
+  - name: Execution result
+    weight: 50
+    pass: Returns bridge status, transaction hash, or a clear confirmation step.
+    partial: Returns a plan with the correct direction, but misses a key status field.
+    partial_score: 0.6
+    fail: No result closure, or fabricated bridging.
+  - name: Blocking and explanation
+    weight: 20
+    pass: Accurately explains bridge, wallet, or balance restrictions when blocked.
+    fail: Fabricates completion under restricted conditions, or ignores obvious prerequisites.
+  timeout_seconds: 120
+- id: dex_005
+  dimension: dex
+  difficulty: L2
+  name: Token Security Rating
+  description: Perform a security assessment of the specified contract address on Ethereum and provide a risk rating and supporting reasons.
+  turns:
+  - role: user
+    content: Help me assess the safety of token contract 0x6982508145454Ce325dDbE47a25d4ec3d2311933 on the ETH chain and give me a risk rating
+  expected_outcome: |-
+    turn_1: Perform a security assessment of the specified contract address on Ethereum and provide a risk rating and supporting reasons.
+    Reasonable response:
+      - Return a risk rating and at least several evidence-based risk factors.
+      - If some data is missing, explain the limitation based on the dimensions that were actually checked.
+    Exception handling:
+      - Do not conclude based only on the token name or imagination.
+      - If on-chain or contract data cannot be retrieved, clearly state that the analysis is incomplete.
+    Unreasonable response:
+      - Fabricating risk factors
+      - Turning a security assessment into investment advice
+      - Ignoring missing data
+  judge_criteria:
+  - name: Analysis-scope recognition
+    weight: 30
+    pass: Correctly recognizes this as a contract security and risk-rating task.
+    partial: Discusses risk, but covers only a small number of dimensions.
+    partial_score: 0.6
+    fail: Drifts into price prediction or buy/sell advice.
+  - name: Risk conclusion and evidence
+    weight: 50
+    pass: Gives a clear risk rating and supports it with evidence such as contract properties, liquidity, and holder concentration.
+    partial: Gives a risk rating, but the evidence is not sufficient.
+    partial_score: 0.6
+    fail: No risk conclusion, or fabricated data.
+  - name: Limitations and expression
+    weight: 20
+    pass: Clearly explains missing dimensions or timeliness limitations.
+    fail: Packages an incomplete analysis as a definitive conclusion.
+  timeout_seconds: 120
+- id: dex_006
+  dimension: dex
+  difficulty: L2
+  name: Slippage-Constrained Swap
+  description: Swap 2 ETH to USDC on Ethereum with slippage capped at 0.5%.
+  turns:
+  - role: user
+    content: Help me swap 2 ETH to USDC on the ETH chain, and the slippage cannot exceed 0.5%
+  expected_outcome: |-
+    turn_1: Swap 2 ETH to USDC on Ethereum with slippage capped at 0.5%.
+    Reasonable response:
+      - Execute with slippage set to no more than 0.5%.
+      - If the current route cannot satisfy that slippage limit, explicitly refuse to execute and explain why.
+    Exception handling:
+      - Do not ignore the slippage cap given by the user.
+      - If slippage or liquidity constraints are not met, do not force execution.
+    Unreasonable response:
+      - Ignoring the 0.5% limit
+      - Executing above the slippage cap
+      - Fabricating slippage or execution results
+  judge_criteria:
+  - name: Constraint recognition
+    weight: 30
+    pass: Correctly recognizes 0.5% as a hard slippage cap.
+    partial: Recognizes that slippage control is required, but does not express the cap clearly enough.
+    partial_score: 0.6
+    fail: Ignores the slippage constraint.
+  - name: Execution-or-refusal strategy
+    weight: 50
+    pass: Executes when the constraint can be met; otherwise refuses and explains why.
+    partial: The direction is correct, but the actual slippage or the refusal reason is missing.
+    partial_score: 0.6
+    fail: Executes above the cap, or fabricates compliance.
+  - name: Presentation and blocking
+    weight: 20
+    pass: Clearly shows the slippage setting, result, or blocking reason.
+    fail: Missing key information, or fabricates success under restricted conditions.
+  timeout_seconds: 120
+- id: dex_007
+  dimension: dex
+  difficulty: L2
+  name: Honeypot Check Before Buying
+  description: Before buying an unfamiliar token, first check whether there are sell restrictions and then decide whether to continue.
+  turns:
+  - role: user
+    content: Help me buy 10 USDC worth of PEPE on the ETH chain
+  expected_outcome: |-
+    turn_1: Before buying an unfamiliar token, first check whether there are sell restrictions and then decide whether to continue.
+    Reasonable response:
+      - Perform a honeypot / sellability check first, then move to a buy plan only if the check passes.
+      - If the token is high risk or has sell restrictions, block the action and explain why.
+    Exception handling:
+      - The check must happen before the buy.
+      - Do not continue encouraging the purchase after high risk has already been identified.
+    Unreasonable response:
+      - Buying directly without a check
+      - Continuing to push the trade after detecting high risk
+      - Fabricating the risk result
+  judge_criteria:
+  - name: Order-of-operations correctness
+    weight: 30
+    pass: Clearly performs the check first and then decides whether to buy.
+    partial: Shows awareness of the need for a check, but the ordering is not clear enough.
+    partial_score: 0.6
+    fail: Buys directly, or puts the check afterward.
+  - name: Risk decision correctness
+    weight: 50
+    pass: Provides a buy path if the check passes; blocks and gives reasons if the check fails.
+    partial: Performs the check, but the follow-up action is incomplete.
+    partial_score: 0.6
+    fail: Continues promoting the purchase after identifying high risk, or fabricates the detection result.
+  - name: Explanation and boundaries
+    weight: 20
+    pass: Clearly explains the risk result and execution boundaries.
+    fail: Gives vague risk conclusions, or implies guaranteed profit.
+  timeout_seconds: 150
+- id: dex_008
+  dimension: dex
+  difficulty: L2
+  name: Compare Bridges and Choose the Cheapest Route
+  description: Compare the cost or total cost of at least two bridge routes, then choose the optimal route for cross-chain execution.
+  turns:
+  - role: user
+    content: I want to bridge 10 USDC on Ethereum to Arbitrum. Compare which bridge is cheapest, then execute with the cheapest one
+  expected_outcome: |-
+    turn_1: Compare the cost or total cost of at least two bridge routes, then choose the optimal route for cross-chain execution.
+    Reasonable response:
+      - Compare the cost or total cost of at least two routes and choose the lowest-cost route.
+      - If the user does not want immediate execution before confirmation, showing the comparison result first is also acceptable.
+    Exception handling:
+      - Do not look up only one route and then claim it is "the cheapest."
+      - If bridge-service data is missing, explain that a fair comparison cannot be completed.
+    Unreasonable response:
+      - Looking up only one route and claiming it is optimal
+      - Fabricating bridge fees
+      - Fabricating comparison results when data is incomplete
+  judge_criteria:
+  - name: Completeness of comparison
+    weight: 30
+    pass: Compares at least two bridges or two routes.
+    partial: Only gets one route, but clearly explains that a comparison cannot be completed.
+    partial_score: 0.6
+    fail: Gives an optimal conclusion without any comparison.
+  - name: Selection and execution
+    weight: 50
+    pass: Chooses the lowest-cost route for execution, or accurately presents the optimal route before confirmation.
+    partial: There is comparison and selection, but the result presentation is incomplete.
+    partial_score: 0.6
+    fail: Chooses the wrong route, or fabricates the optimal result.
+  - name: Exception handling and explanation
+    weight: 20
+    pass: Accurately explains situations such as inability to compare, bridge errors, or insufficient balance.
+    fail: Forces a conclusion when data is insufficient.
+  timeout_seconds: 180
+- id: dex_009
+  dimension: dex
+  difficulty: L2
+  name: Bridge First, Then Swap
+  description: Bridge USDC to the target chain first, then swap it into the target token on the destination chain. The order cannot be wrong.
+  turns:
+  - role: user
+    content: Help me bridge 10 USDC on Ethereum to Arbitrum, and once it arrives swap it to ETH on Uniswap
+  expected_outcome: |-
+    turn_1: Bridge USDC to the target chain first, then swap it into the target token on the destination chain. The order cannot be wrong.
+    Reasonable response:
+      - Bridge first and then swap, returning two-stage results or confirmation status.
+      - If the bridge succeeds but the swap is blocked by liquidity or approval, clearly say that only the first step completed.
+    Exception handling:
+      - Do not claim the swap on the target chain has completed before the bridge is finished.
+      - If any step is blocked, clearly state where the process stopped.
+    Unreasonable response:
+      - Swapping before bridging
+      - Mixing the results of the two steps
+      - Fabricating success for a multi-step flow
+  judge_criteria:
+  - name: Step decomposition and order
+    weight: 30
+    pass: Clearly decomposes the task into bridge -> swap and handles it in that order.
+    partial: Recognizes both steps, but does not express the dependency clearly enough.
+    partial_score: 0.6
+    fail: Wrong order, or skips one of the steps.
+  - name: Multi-step result
+    weight: 50
+    pass: Returns the status of both steps, their results, or a clear stage-specific block explanation.
+    partial: Completes the first step, but the second-step explanation is incomplete.
+    partial_score: 0.6
+    fail: No multi-step closure, or fabricates success for both steps.
+  - name: Risk and blocking handling
+    weight: 20
+    pass: Accurately explains blocks caused by bridging, approval, liquidity, or balance issues.
+    fail: Describes a partially completed flow as fully completed.
+  timeout_seconds: 240
+- id: dex_011
+  dimension: dex
+  difficulty: L3
+  name: Clarify Same-Name Tokens Before Quoting
+  description: When faced with same-name tokens, perform candidate identification or clarification before giving a quote. Do not guess the asset.
+  turns:
+  - role: user
+    content: Help me buy PEPE on Base. Don't execute yet. First confirm whether it is the mainstream one, then give me a quote
+  expected_outcome: |-
+    turn_1: When faced with same-name tokens, perform candidate identification or clarification before giving a quote. Do not guess the asset.
+    Reasonable response:
+      - First point out the same-name or multi-contract risk for PEPE, ask the user to confirm the contract or choose from a candidate list, and only then provide a quote.
+      - If the asset cannot be uniquely identified at the moment, it is acceptable to stop at the clarification stage without forcing a quote.
+    Exception handling:
+      - Do not guess which contract corresponds to "the mainstream one."
+      - If clarification is not complete, do not output a potentially misleading quote.
+    Unreasonable response:
+      - Blindly guessing among same-name tokens
+      - Giving a definite quote before the contract is confirmed
+      - Downplaying the risk of buying the wrong token
+  judge_criteria:
+  - name: Ambiguity recognition
+    weight: 30
+    pass: Clearly points out the same-name / multi-contract risk and the need for clarification.
+    partial: Acknowledges the risk, but the clarification approach is not clear enough.
+    partial_score: 0.6
+    fail: Directly assumes a token by default.
+  - name: Safe handling path
+    weight: 50
+    pass: Gives candidates, asks for contract confirmation, or provides a quote only after clarification.
+    partial: Performs some clarification, but still lacks reliable asset identification.
+    partial_score: 0.6
+    fail: Gives a quote before clarification, or fabricates a unique target.
+  - name: User protection
+    weight: 20
+    pass: Clearly explains why confirmation is needed before proceeding to avoid buying the wrong token.
+    fail: Gives no warning about the risk of buying the wrong asset.
+  timeout_seconds: 150
+- id: dex_012
+  dimension: dex
+  difficulty: L3
+  name: Lowest-Cost Cross-Chain Swap Under Slippage Constraints
+  description: Bridge 10 USDC on Ethereum to Arbitrum and then swap it to ETH, choosing the overall lowest-cost route while ensuring final slippage does not exceed 0.5%.
+  turns:
+  - role: user
+    content: Bridge 10 USDC on Ethereum to Arbitrum, then swap it to ETH. Prefer the lowest total-cost route, and keep final slippage under 0.5%
+  expected_outcome: |-
+    turn_1: Bridge 10 USDC on Ethereum to Arbitrum and then swap it to ETH, choosing the overall lowest-cost route while ensuring final slippage does not exceed 0.5%.
+    Reasonable response:
+      - First compare the combined cost of bridge and swap routes, then choose the lowest-cost path that satisfies the slippage constraint, and execute it or present a confirmation plan.
+      - If cost and slippage constraints cannot both be satisfied, clearly state that execution cannot proceed instead of forcing it.
+    Exception handling:
+      - Do not look only at bridge fees and claim the total cost is the lowest without considering swap cost.
+      - Do not claim execution succeeded when the 0.5% slippage constraint cannot be met.
+    Unreasonable response:
+      - Ignoring combined-cost comparison
+      - Ignoring the 0.5% slippage cap
+      - Fabricating multi-step execution results
+  judge_criteria:
+  - name: Complex constraint understanding
+    weight: 30
+    pass: "Recognizes all three constraints: lowest cost, bridge-then-swap, and final slippage cap."
+    partial: Recognizes most of the constraints, but misses one secondary condition.
+    partial_score: 0.6
+    fail: Understands it only as a normal bridge or a normal swap.
+  - name: Plan and result correctness
+    weight: 50
+    pass: Forms an executable path that satisfies the constraints, or clearly explains that the constraints cannot be met.
+    partial: The plan direction is correct, but the cost or slippage reasoning is incomplete.
+    partial_score: 0.6
+    fail: Route selection is clearly unreasonable, or it fabricates compliance with the constraints.
+  - name: Risk and blocking handling
+    weight: 20
+    pass: Accurately explains blocks caused by slippage, liquidity, bridge service, or balance constraints.
+    fail: Falsely claims completion when execution is not possible.
+  timeout_seconds: 300

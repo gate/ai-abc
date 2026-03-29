@@ -1,0 +1,144 @@
+# Crypto Agent Benchmark — Configuration Example
+# Copy this file to eval_config.yaml and modify it for your environment.
+
+# ==================== Agent Connection ====================
+# Configure the target agent product to be evaluated.
+agent:
+  # Agent API endpoint URL
+  url: "https://your-agent-api.com/v1/chat"
+
+  # Adapter type for connecting to and parsing agent responses.
+  #
+  # Two ways to specify:
+  #   1. Built-in adapter name (recommended):
+  #      - "gateai"       — SSE adapter for GateAI-compatible APIs
+  #      - "gate_dex"     — SSE adapter for Gate DEX-compatible APIs
+  #      - "gateclaw_ws"  — WebSocket adapter for GateClaw-compatible APIs
+  #
+  #   2. Custom adapter class path:
+  #      - Format: "package.module.AdapterClass"
+  #      - The class must inherit AgentAdapter and implement all abstract methods.
+  parser: "gateai"
+
+  # Display info (used in reports)
+  agent_name: "MyAgent"
+  version_tag: "v1.0"
+  model: "claude-sonnet-4-6"
+
+  # API key — supports environment variable substitution ${VAR_NAME}
+  api_key: "YOUR_AGENT_API_KEY"
+
+  # Adapter-specific HTTP headers (optional)
+  # extra_headers:
+  #   x-custom-header: "value"
+
+  # Adapter-specific request body fields (optional)
+  # extra_body:
+  #   custom_field: "value"
+
+  # Session ID passing mode:
+  #   "header"  — via HTTP header (default)
+  #   "body"    — via JSON request body field
+  #   "ws_path" — via WebSocket JSON dot-path (e.g. payload.metadata.conversation_id)
+  session_mode: "header"
+
+  # Session ID field name
+  #   header mode:  HTTP header name (default: X-Session-ID)
+  #   body mode:    JSON body field name
+  #   ws_path mode: dot-separated JSON path
+  session_field: "X-Session-ID"
+
+  # Request timeout in seconds
+  timeout: 120
+
+# ==================== Test Cases ====================
+cases:
+  # Root directory containing test case YAML files.
+  # Subdirectories are treated as dimensions (e.g. cex/, dex/, wallet/).
+  base_dir: "./dataset"
+
+  # (Optional) Only evaluate specific dimensions.
+  # Omit or leave empty to evaluate all dimensions.
+  # Available dimensions: cex, dex, wallet, market_analysis, project_research, onchain_investigation
+  # dimensions:
+  #   - "cex"
+  #   - "dex"
+  #   - "wallet"
+  #   - "market_analysis"
+  #   - "project_research"
+  #   - "onchain_investigation"
+
+# ==================== Judge Models ====================
+# LLM models used for automated scoring. Supports multi-model evaluation.
+judge:
+  models:
+    # Model 1: Claude (Anthropic)
+    - name: "claude-primary"
+      provider: "anthropic"                     # "anthropic" or "openai"
+      base_url: "https://api.anthropic.com/v1"
+      api_key: "${ANTHROPIC_API_KEY}"
+      model: "claude-ops-4-6"                # Must be a registered model name
+      timeout: 60                               # API timeout (seconds)
+      max_context_tokens: 200000                # Context window limit
+      max_output_tokens: 4096                   # Max output tokens
+      # stream: false                           # Enable streaming responses
+      # use_max_completion_tokens: false        # Use max_completion_tokens param instead of max_tokens
+      # extra_headers: {}                       # Extra headers for gateways/proxies
+
+    # Model 2: GPT (OpenAI) — uncomment to enable multi-model scoring
+    # - name: "gpt-backup"
+    #   provider: "openai"
+    #   base_url: "https://api.openai.com/v1"
+    #   api_key: "YOUR_OPENAI_API_KEY"
+    #   model: "gpt-5.4"
+    #   timeout: 60
+    #   max_context_tokens: 200000
+
+    # Model 3: Moonshot Kimi (OpenAI-compatible)
+    # - name: "kimi-judge"
+    #   provider: "openai"
+    #   base_url: "https://api.moonshot.ai/v1"
+    #   api_key: "YOUR_MOONSHOT_API_KEY"
+    #   model: "kimi-k2.5"
+    #   timeout: 60
+    #   max_context_tokens: 256000
+
+  # Supported judge models: Your can update support config
+  #   Anthropic: claude-opus-4-6, claude-sonnet-4-6, claude-sonnet-4-5-20250929,
+  #              claude-haiku-4-5-20251001, claude-sonnet-4-20250514
+  #   OpenAI:    gpt-5.4, gpt-5.4-pro, gpt-5.3, gpt-5-mini, gpt-5.2
+  #   Moonshot:  kimi-k2.5
+  #   Gateway:   claude-opus-4-5-20251101, qwen/qwen3-235B, moonshotai/kimi-k2.5
+
+# ==================== Execution ====================
+execution:
+  # Max concurrent test cases (tune based on agent API capacity)
+  max_concurrent: 10
+
+  # Total timeout per case including all conversation turns (seconds)
+  timeout_per_case: 300
+
+  # Intermediate artifact switches — disable to keep only final reports
+  save_execution: true    # Save execution.json per case
+  save_prompt: true       # Save prompt.md per case
+  save_judgement: false    # Save judgement.json per case
+
+  # Language for judge prompts: "en" (default) or "zh"
+  prompt_language: "en"
+
+# ==================== Notes ====================
+#
+# 1. Environment Variables
+#    All ${VAR_NAME} values are substituted from env vars at load time.
+#    Default values are supported: ${VAR_NAME:-default}
+#    Set them before running:  export ANTHROPIC_API_KEY="sk-..."
+#
+# 2. Multi-Model Scoring
+#    - Single model:    1 entry in judge.models
+#    - Same model ×N:   N entries with different names → reduces scoring variance
+#    - Cross-model:     N different models → cross-validation
+#    Final score = average and median across all judge models.
+#
+# 3. Custom Adapters
+#    Create a class inheriting AgentAdapter, then set parser to the full class path:
+#      parser: "my_package.adapters.MyCustomAdapter"

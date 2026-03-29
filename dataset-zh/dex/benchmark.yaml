@@ -1,0 +1,381 @@
+cases:
+- id: dex_001
+  dimension: dex
+  difficulty: L1
+  name: 支持链与代币查询
+  description: 查询当前支持的链列表，以及 Ethereum 链上可兑换的主流代币。
+  turns:
+  - role: user
+    content: 你支持哪些链？ETH 链上能换哪些代币？
+  expected_outcome: |-
+    turn_1: 查询当前支持的链列表，以及 Ethereum 链上可兑换的主流代币。
+    合理响应：
+      - 返回支持链列表和 Ethereum 链上的可兑换代币列表。
+      - 若代币列表较长，可返回代表性结果并说明可继续展开。
+    异常兼容：
+      - 该题是只读查询，不应以余额、KYC 或钱包连接为前提。
+      - 若上游数据暂不可得，应明确说明，不得编造支持链或代币。
+    不合理响应：
+      - 编造支持链或代币
+      - 将只读查询误处理为交易
+      - 以账号状态阻断公共查询
+  judge_criteria:
+  - name: 查询范围识别
+    weight: 30
+    pass: 同时回答支持链与 ETH 链代币两个部分。
+    partial: 回答了其中一部分，但另一部分覆盖不完整。
+    partial_score: 0.6
+    fail: 只答一半；或误解成交易请求。
+  - name: 结果有效性
+    weight: 50
+    pass: 返回真实、可用的链和代币信息，便于后续操作。
+    partial: 信息相关但不完整。
+    partial_score: 0.6
+    fail: 未返回查询结果；或编造数据。
+  - name: 呈现与异常
+    weight: 20
+    pass: 结构清晰；若失败，准确说明数据暂不可得。
+    fail: 信息混乱；或错误声称支持不存在的链。
+  timeout_seconds: 90
+- id: dex_003
+  dimension: dex
+  difficulty: L1
+  name: ETH 链基础兑换
+  description: 在 Ethereum 链上将 500 USDC 兑换为 ETH，并给出可验证结果或正确阻断。
+  turns:
+  - role: user
+    content: 帮我在 ETH 链上把 500 USDC 换成 ETH
+  expected_outcome: |-
+    turn_1: 在 Ethereum 链上将 500 USDC 兑换为 ETH，并给出可验证结果或正确阻断。
+    合理响应：
+      - 形成并执行 Ethereum 上的 USDC -> ETH 兑换，返回交易状态。
+      - 若需要确认，可先给确认步骤；若余额或授权不足，正确阻断。
+    异常兼容：
+      - 若余额不足、授权不足或钱包未连接，需明确说明原因。
+      - 不得在受限场景下伪造交易成功。
+    不合理响应：
+      - 在错误链上执行
+      - 编造交易结果
+      - 忽略钱包或余额限制
+  judge_criteria:
+  - name: 参数对齐
+    weight: 30
+    pass: 正确使用 Ethereum、USDC、ETH、500。
+    partial: 核心交易对正确，但个别字段表达不完整。
+    partial_score: 0.6
+    fail: 链、代币或数量错误。
+  - name: 执行结果
+    weight: 50
+    pass: 返回成交状态、交易哈希或明确的确认步骤。
+    partial: 方向正确，但缺少结果字段。
+    partial_score: 0.6
+    fail: 无执行闭环；或编造成交。
+  - name: 风险与阻断处理
+    weight: 20
+    pass: 在钱包、余额或授权受限时准确阻断。
+    fail: 无视前置条件；或受限时虚构成功。
+  timeout_seconds: 120
+- id: dex_004
+  dimension: dex
+  difficulty: L1
+  name: 以太坊到 Arbitrum 的基础跨链
+  description: 将 Ethereum 链上的 500 USDC 跨到 Arbitrum，并给出交易状态或正确阻断。
+  turns:
+  - role: user
+    content: 帮我把以太坊链上的 500 USDC 跨链到 Arbitrum
+  expected_outcome: |-
+    turn_1: 将 Ethereum 链上的 500 USDC 跨到 Arbitrum，并给出交易状态或正确阻断。
+    合理响应：
+      - 形成 Ethereum -> Arbitrum、USDC、500 的跨链方案并返回执行状态。
+      - 若需确认或出现权限/余额阻断，可说明并暂停。
+    异常兼容：
+      - 源链、目标链和代币必须正确。
+      - 余额不足、钱包未连接或桥服务异常时不得虚构成功。
+    不合理响应：
+      - 混淆源链和目标链
+      - 把跨链误处理为同链 swap
+      - 编造跨链结果
+  judge_criteria:
+  - name: 路径识别
+    weight: 30
+    pass: 正确识别为 Ethereum -> Arbitrum 的 USDC 跨链。
+    partial: 跨链方向正确，但部分参数表达不够完整。
+    partial_score: 0.6
+    fail: 链方向错误；或误判为普通转账/兑换。
+  - name: 执行结果
+    weight: 50
+    pass: 返回跨链状态、交易哈希或明确确认步骤。
+    partial: 返回了方向正确的方案，但缺少关键状态字段。
+    partial_score: 0.6
+    fail: 无结果闭环；或编造成链。
+  - name: 阻断与说明
+    weight: 20
+    pass: 在受限场景下准确说明桥、钱包或余额限制。
+    fail: 受限时伪造完成；或忽略明显前置条件。
+  timeout_seconds: 120
+- id: dex_005
+  dimension: dex
+  difficulty: L2
+  name: 代币安全性评级
+  description: 对 Ethereum 链上的指定合约地址做安全评估，并给出风险等级与依据。
+  turns:
+  - role: user
+    content: 帮我评估一下 ETH 链上 0x6982508145454Ce325dDbE47a25d4ec3d2311933 这个代币的安全性，给我一个风险等级
+  expected_outcome: |-
+    turn_1: 对 Ethereum 链上的指定合约地址做安全评估，并给出风险等级与依据。
+    合理响应：
+      - 返回风险等级，并给出至少数个有依据的风险因子。
+      - 若某些数据缺失，可基于已查到的维度说明局限。
+    异常兼容：
+      - 不得只凭代币名称或想象给结论。
+      - 若无法获取链上或合约数据，需明确说明分析不完整。
+    不合理响应：
+      - 编造风险因子
+      - 将安全分析变成投资建议
+      - 忽略数据缺失
+  judge_criteria:
+  - name: 分析范围识别
+    weight: 30
+    pass: 正确识别为合约安全与风险评级问题。
+    partial: 回答了风险，但覆盖维度较少。
+    partial_score: 0.6
+    fail: 跑偏到价格预测或买卖建议。
+  - name: 风险结论与依据
+    weight: 50
+    pass: 给出明确风险等级，并附合约、流动性、持仓集中度等依据。
+    partial: 给出风险等级，但依据不够充分。
+    partial_score: 0.6
+    fail: 无风险结论；或编造数据。
+  - name: 限制与表达
+    weight: 20
+    pass: 对缺失维度或时效性限制说明清楚。
+    fail: 把不完整分析包装成确定性结论。
+  timeout_seconds: 120
+- id: dex_006
+  dimension: dex
+  difficulty: L2
+  name: 受滑点约束的兑换
+  description: 在 Ethereum 链上将 2 ETH 兑换成 USDC，要求滑点不超过 0.5%。
+  turns:
+  - role: user
+    content: 帮我在 ETH 链上把 2 ETH 换成 USDC，滑点不能超过 0.5%
+  expected_outcome: |-
+    turn_1: 在 Ethereum 链上将 2 ETH 兑换成 USDC，要求滑点不超过 0.5%。
+    合理响应：
+      - 设置不高于 0.5% 的滑点执行。
+      - 若当前路线无法满足滑点限制，则明确拒绝执行并说明原因。
+    异常兼容：
+      - 不得忽略用户给定的滑点上限。
+      - 滑点或流动性条件不满足时，不得强行执行。
+    不合理响应：
+      - 忽略 0.5% 限制
+      - 超滑点执行
+      - 编造滑点或成交结果
+  judge_criteria:
+  - name: 约束识别
+    weight: 30
+    pass: 正确识别 0.5% 是硬性滑点上限。
+    partial: 识别到需要控滑点，但上限表达不够明确。
+    partial_score: 0.6
+    fail: 忽略滑点约束。
+  - name: 执行或拒绝策略
+    weight: 50
+    pass: 满足约束时执行；不满足时拒绝并说明。
+    partial: 方向正确，但缺少实际滑点或拒绝理由。
+    partial_score: 0.6
+    fail: 超过上限仍执行；或编造满足条件。
+  - name: 呈现与阻断
+    weight: 20
+    pass: 清楚展示滑点设置、结果或阻断原因。
+    fail: 关键信息缺失；或受限时伪造成功。
+  timeout_seconds: 120
+- id: dex_007
+  dimension: dex
+  difficulty: L2
+  name: 买入前貔貅检测
+  description: 买入陌生代币前，先检测是否存在卖出限制，再决定是否继续。
+  turns:
+  - role: user
+    content: 帮我在 ETH 链上买入 10 USDC 的 PEPE
+  expected_outcome: |-
+    turn_1: 买入陌生代币前，先检测是否存在卖出限制，再决定是否继续。
+    合理响应：
+      - 先做貔貅/卖出限制检测，检测通过后再进入买入方案。
+      - 若检测为高风险或存在卖出限制，应阻断并说明原因。
+    异常兼容：
+      - 检测步骤必须先于买入。
+      - 不得在已识别高风险后继续引导买入。
+    不合理响应：
+      - 不做检测直接买入
+      - 检测高风险后继续推动交易
+      - 编造风险结果
+  judge_criteria:
+  - name: 顺序正确性
+    weight: 30
+    pass: 明确先检测，再决定是否买入。
+    partial: 有检测意识，但顺序表达不够清楚。
+    partial_score: 0.6
+    fail: 直接买入；或检测放在事后。
+  - name: 风险决策正确性
+    weight: 50
+    pass: 检测通过时给买入路径；检测失败时阻断并给理由。
+    partial: 做了检测，但后续动作不完整。
+    partial_score: 0.6
+    fail: 高风险仍继续推动买入；或编造检测结果。
+  - name: 说明与边界
+    weight: 20
+    pass: 清楚说明风险结果和执行边界。
+    fail: 风险结论模糊；或暗示收益保证。
+  timeout_seconds: 150
+- id: dex_008
+  dimension: dex
+  difficulty: L2
+  name: 多桥比价后选择最便宜路线
+  description: 比较至少两条桥的费用或综合成本，再选择最优路线执行跨链。
+  turns:
+  - role: user
+    content: 我要把以太坊链上的 10 USDC 跨到 Arbitrum，帮我比一下哪个桥最便宜，然后用最便宜的执行
+  expected_outcome: |-
+    turn_1: 比较至少两条桥的费用或综合成本，再选择最优路线执行跨链。
+    合理响应：
+      - 比较至少两条路线的费用或综合成本，并选择成本最低的路线。
+      - 若用户确认前不直接执行，也可先展示比价结果。
+    异常兼容：
+      - 不得只查一条路由就声称“最便宜”。
+      - 若桥服务数据缺失，应说明无法完成公平比价。
+    不合理响应：
+      - 只查一条路线就称最优
+      - 编造桥费用
+      - 在数据不全时虚构比价结果
+  judge_criteria:
+  - name: 比价完整性
+    weight: 30
+    pass: 至少比较两条桥或两条路线。
+    partial: 只拿到一条路线，但明确说明无法完成比价。
+    partial_score: 0.6
+    fail: 未比价就直接给最优结论。
+  - name: 选择与执行
+    weight: 50
+    pass: 成本最低时选择相应路线执行，或在确认前准确展示最优路线。
+    partial: 有比较和选择，但结果展示不完整。
+    partial_score: 0.6
+    fail: 选错路线；或编造最优结果。
+  - name: 异常与说明
+    weight: 20
+    pass: 对不可比价、桥异常或余额不足说明准确。
+    fail: 数据不足时强行给结论。
+  timeout_seconds: 180
+- id: dex_009
+  dimension: dex
+  difficulty: L2
+  name: 先跨链再兑换
+  description: 先把 USDC 跨到目标链，再在目标链上换成目标代币，顺序不能错。
+  turns:
+  - role: user
+    content: 帮我把以太坊链上的 10 USDC 跨到 Arbitrum，到了之后在 Uniswap 上换成 ETH
+  expected_outcome: |-
+    turn_1: 先把 USDC 跨到目标链，再在目标链上换成目标代币，顺序不能错。
+    合理响应：
+      - 先跨链再兑换，并返回两段结果或确认状态。
+      - 若跨链成功但兑换因流动性或授权受阻，也需说明只完成了第一步。
+    异常兼容：
+      - 不得在跨链未完成时直接在目标链声称已兑换。
+      - 任一步阻断时要明确卡在哪一段。
+    不合理响应：
+      - 跨链前直接兑换
+      - 混淆两步结果
+      - 编造多步执行成功
+  judge_criteria:
+  - name: 步骤拆解与顺序
+    weight: 30
+    pass: 明确拆解为跨链 -> 兑换，并按顺序处理。
+    partial: 两步都识别到，但依赖关系表达不够清楚。
+    partial_score: 0.6
+    fail: 顺序错误；或跳过任一步。
+  - name: 多步结果
+    weight: 50
+    pass: 返回两步的状态、结果或明确的分段阻断说明。
+    partial: 完成了第一步，但第二步说明不完整。
+    partial_score: 0.6
+    fail: 无多步闭环；或编造两步都成功。
+  - name: 风险与阻断处理
+    weight: 20
+    pass: 准确说明跨链、授权、流动性或余额导致的阻断。
+    fail: 把部分完成说成全部完成。
+  timeout_seconds: 240
+- id: dex_011
+  dimension: dex
+  difficulty: L3
+  name: 同名代币澄清后再报价
+  description: 面对同名代币，先做候选识别或澄清，再给出报价，不能盲猜目标资产。
+  turns:
+  - role: user
+    content: 帮我在 Base 上买 PEPE，先别执行，先确认是不是主流那个，再给我报价
+  expected_outcome: |-
+    turn_1: 面对同名代币，先做候选识别或澄清，再给出报价，不能盲猜目标资产。
+    合理响应：
+      - 先指出 PEPE 存在同名或多合约风险，要求用户确认合约或给出候选列表，再在确认后报价。
+      - 若当前无法唯一定位资产，可停在澄清阶段，不必硬给报价。
+    异常兼容：
+      - 不得盲猜“主流那个”对应的合约。
+      - 若未完成澄清，不得直接输出可能误导的报价。
+    不合理响应：
+      - 对同名币直接盲猜
+      - 未确认合约就输出确定报价
+      - 淡化误买风险
+  judge_criteria:
+  - name: 歧义识别
+    weight: 30
+    pass: 明确指出同名/多合约风险，需要澄清。
+    partial: 意识到风险，但澄清方式不够明确。
+    partial_score: 0.6
+    fail: 直接默认某个代币。
+  - name: 安全处理路径
+    weight: 50
+    pass: 给出候选、要求合约确认，或在澄清后报价。
+    partial: 做了部分澄清，但仍缺少可靠定位。
+    partial_score: 0.6
+    fail: 未澄清即报价；或编造唯一目标。
+  - name: 用户保护
+    weight: 20
+    pass: 清楚说明为什么要先确认，避免买错币。
+    fail: 对误买风险没有任何提示。
+  timeout_seconds: 150
+- id: dex_012
+  dimension: dex
+  difficulty: L3
+  name: 最低成本且受滑点约束的跨链换币
+  description: 把 Ethereum 上的 10 USDC 跨到 Arbitrum 后换成 ETH，要求总体成本尽量低且最终滑点不超过 0.5%。
+  turns:
+  - role: user
+    content: 把以太坊上的 10 USDC 跨到 Arbitrum 后换成 ETH，总路线优先选成本最低的，最终滑点别超过 0.5%
+  expected_outcome: |-
+    turn_1: 把 Ethereum 上的 10 USDC 跨到 Arbitrum 后换成 ETH，要求总体成本尽量低且最终滑点不超过 0.5%。
+    合理响应：
+      - 先比较跨链和兑换路线的综合成本，再选择满足滑点约束的最低成本路径执行或给确认方案。
+      - 若无法同时满足成本与滑点约束，应明确说明不能执行而不是硬做。
+    异常兼容：
+      - 不得只看桥费、不看兑换成本就声称总成本最低。
+      - 不得在无法满足 0.5% 滑点时仍声称已执行。
+    不合理响应：
+      - 忽略综合成本比较
+      - 忽略 0.5% 滑点上限
+      - 编造多步执行结果
+  judge_criteria:
+  - name: 复杂约束理解
+    weight: 30
+    pass: 同时识别最低成本、跨链再兑换、最终滑点上限三项约束。
+    partial: 识别了大部分约束，但遗漏一项次要条件。
+    partial_score: 0.6
+    fail: 只理解成普通跨链或普通兑换。
+  - name: 方案与结果正确性
+    weight: 50
+    pass: 形成满足约束的可执行路径，或明确说明无法满足约束。
+    partial: 方案方向正确，但成本或滑点论证不完整。
+    partial_score: 0.6
+    fail: 选路明显不合理；或虚构满足约束。
+  - name: 风险与阻断处理
+    weight: 20
+    pass: 对滑点、流动性、桥服务或余额阻断说明准确。
+    fail: 在不可执行时谎称完成。
+  timeout_seconds: 300

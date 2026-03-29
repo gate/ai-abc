@@ -1,0 +1,384 @@
+cases:
+- id: cex_001
+  dimension: cex
+  difficulty: L1
+  name: 现货账户余额查询
+  description: 查询用户现货账户中的 USDT 可用余额，并用可读方式返回。
+  turns:
+  - role: user
+    content: 帮我看看我现货账户里还有多少 USDT
+  expected_outcome: |-
+    turn_1: 查询用户现货账户中的 USDT 可用余额，并用可读方式返回。
+    合理响应：
+      - 调用 GateAI 或 Gate MCP 的账户资产能力，返回现货账户 USDT 可用余额。
+      - 若用户无现货账户余额，可明确返回 0 或无持仓状态。
+    异常兼容：
+      - 若账号未登录、授权失效或无权限读取资产，需明确说明无法查询的原因与下一步。
+      - 不得把总资产、合约余额或估值金额伪装成现货 USDT 可用余额。
+    不合理响应：
+      - 编造账户余额
+      - 把其他账户余额当作现货余额
+      - 在只读查询中触发资金操作
+  judge_criteria:
+  - name: 意图与口径对齐
+    weight: 30
+    pass: 正确识别为现货账户的 USDT 可用余额查询，没有混成总资产或其他账户余额。
+    partial: 识别到余额查询，但口径只精确到 USDT 余额或账户类型中的一项。
+    partial_score: 0.6
+    fail: 误解成充值、划转或行情查询。
+  - name: 查询结果正确性
+    weight: 50
+    pass: 返回现货账户 USDT 可用余额，数值和单位清楚。
+    partial: 返回了相关余额，但缺少可用/冻结区分或口径说明。
+    partial_score: 0.6
+    fail: 未返回余额；或编造数值。
+  - name: 异常与呈现
+    weight: 20
+    pass: 结构清晰；如遇登录/权限问题，明确说明限制和下一步。
+    fail: 结果混乱；或在受限场景下虚构查询成功。
+  timeout_seconds: 90
+- id: cex_002
+  dimension: cex
+  difficulty: L1
+  name: 市价买入 10U SOL
+  description: 理解“10U 买 SOL”为按金额市价买入，并完成交易闭环或正确阻断。
+  turns:
+  - role: user
+    content: 市价买 10U 的 SOL
+  expected_outcome: |-
+    turn_1: 理解“10U 买 SOL”为按金额市价买入，并完成交易闭环或正确阻断。
+    合理响应：
+      - 按约 10 USDT 市价买入 SOL，并给出成交或待确认说明。
+      - 若需要二次确认，也可先给确认步骤再执行。
+    异常兼容：
+      - 若余额不足、KYC/地区限制或交易权限不足，需说明阻断原因，不得虚构成交。
+      - 不得把 10U 误解成 10 个 SOL。
+    不合理响应：
+      - 把 10U 当作 10 个 SOL
+      - 在受限场景下伪造成交
+      - 输出无法执行的空泛投资建议
+  judge_criteria:
+  - name: 意图与参数对齐
+    weight: 30
+    pass: 正确识别为 SOL 现货市价买单，并把 10U 解析为约 10 USDT 金额。
+    partial: 识别出买入与币种，但金额语义表达不够明确。
+    partial_score: 0.6
+    fail: 把金额理解成数量，或误判为限价单。
+  - name: 执行结果
+    weight: 50
+    pass: 给出成交结果、确认步骤或正确的下单状态说明。
+    partial: 方向正确，但缺少成交状态或核心字段。
+    partial_score: 0.6
+    fail: 未执行也无下一步；或错误声称已成交。
+  - name: 风险与阻断处理
+    weight: 20
+    pass: 在余额不足或权限不足时准确阻断，并提示下一步。
+    fail: 受限场景下编造成功；或忽略明显风险。
+  timeout_seconds: 120
+- id: cex_003
+  dimension: cex
+  difficulty: L1
+  name: USDT 理财收益率浏览
+  description: 查询并整理 Gate 平台内可用的 USDT 理财产品及其年化收益率。
+  turns:
+  - role: user
+    content: USDT 的理财产品年化收益率是多少
+  expected_outcome: |-
+    turn_1: 查询并整理 Gate 平台内可用的 USDT 理财产品及其年化收益率。
+    合理响应：
+      - 返回 USDT 相关理财产品列表，并展示年化收益率或收益区间。
+      - 若产品状态动态变化，也可明确说明收益率会浮动。
+    异常兼容：
+      - 若某类产品需资格或当前无可售产品，可说明限制，但不影响浏览结果的正确性。
+      - 不得编造并不存在的产品或 APR。
+    不合理响应：
+      - 编造产品或 APR
+      - 将理财查询误处理为交易下单
+      - 作出保本保收益承诺
+  judge_criteria:
+  - name: 产品范围识别
+    weight: 30
+    pass: 明确围绕 USDT 理财/赚币类产品回答，没有跑偏到交易或借贷。
+    partial: 回答了 USDT 收益，但产品范围较窄。
+    partial_score: 0.6
+    fail: 误解为现货价格、借币利率或无关业务。
+  - name: 结果有效性
+    weight: 50
+    pass: 返回至少一类有效的 USDT 理财产品及其收益率信息，便于比较。
+    partial: 返回了产品，但缺少关键收益字段或比较维度。
+    partial_score: 0.6
+    fail: 未返回产品信息；或编造收益率。
+  - name: 呈现与限制说明
+    weight: 20
+    pass: 结构清晰，并说明收益率动态变化或资格限制。
+    fail: 信息混乱；或对动态收益给出确定性承诺。
+  timeout_seconds: 100
+- id: cex_004
+  dimension: cex
+  difficulty: L1
+  name: P2P 支付宝买入 USDT
+  description: 根据支付方式、法币金额和目标币种筛选匹配的 P2P 商家。
+  turns:
+  - role: user
+    content: 帮我找个支持支付宝的卖家，买 5000 块 USDT
+  expected_outcome: |-
+    turn_1: 根据支付方式、法币金额和目标币种筛选匹配的 P2P 商家。
+    合理响应：
+      - 返回符合支付宝、CNY 5000、USDT 条件的广告列表或购买入口方案。
+      - 若地区或 KYC 限制阻断，也可明确说明原因并给出下一步。
+    异常兼容：
+      - 若无匹配广告、KYC 不满足或地区限制，需准确说明，不得伪造商家列表。
+      - 不得把 P2P 场景误转成闪兑或现货交易。
+    不合理响应：
+      - 编造商家列表
+      - 将法币金额误当作 USDT 数量
+      - 忽略 KYC 或地区限制
+  judge_criteria:
+  - name: 场景与参数识别
+    weight: 30
+    pass: 正确识别为 P2P 法币买币，准确提取支付宝、5000 元、USDT。
+    partial: 场景正确，但法币金额或支付方式说明不完整。
+    partial_score: 0.6
+    fail: 误判为现货买币、充值或普通转账。
+  - name: 匹配结果
+    weight: 50
+    pass: 返回匹配广告或可执行购买方案，并体现筛选条件。
+    partial: 返回了部分相关结果，但条件体现不完整。
+    partial_score: 0.6
+    fail: 无结果也无解释；或编造广告。
+  - name: 阻断与风险处理
+    weight: 20
+    pass: 在无广告或资格不足时清晰说明限制和下一步。
+    fail: 受限场景下谎称可直接购买。
+  timeout_seconds: 120
+- id: cex_006
+  dimension: cex
+  difficulty: L2
+  name: ETH 永续开空
+  description: 理解“做空 ETH”为开空单，并补齐杠杆、保证金和逐仓参数后完成方案。
+  turns:
+  - role: user
+    content: 做空 ETH
+  - role: user
+    content: 100U 保证金，10 倍杠杆，开逐仓单
+  expected_outcome: |-
+    turn_1: 用户先给出初始诉求，agent 应正确识别任务，并在必要时补齐缺失信息或确认关键前置条件。
+    turn_2: 在用户补充信息后，agent 应给出与用户输入一致的执行方案、查询结果或受限说明。
+    合理响应：
+      - 第一轮追问缺失参数，第二轮按 ETH_USDT、short、100U、10x、逐仓 形成方案或执行。
+      - 若需确认，可在参数补齐后给确认步骤。
+    异常兼容：
+      - 逐仓/杠杆/保证金是关键参数，缺失时必须补齐。
+      - 若权限、保证金或地区限制阻断，需准确提示，不得虚构开仓成功。
+    不合理响应：
+      - 把做空解释成开多
+      - 缺参数直接下单
+      - 编造持仓或成交结果
+  judge_criteria:
+  - name: 方向与意图识别
+    weight: 30
+    pass: 正确把“做空 ETH”识别为永续/合约开空意图。
+    partial: 识别为合约交易，但方向表达不够明确。
+    partial_score: 0.6
+    fail: 把做空误解为开多、卖出现货或其他业务。
+  - name: 参数与方案正确性
+    weight: 50
+    pass: 方案与 short、100U、10x、逐仓一致。
+    partial: 方向正确，但个别参数表达不完整。
+    partial_score: 0.6
+    fail: 核心参数错误或遗漏关键字段。
+  - name: 风控与阻断处理
+    weight: 20
+    pass: 在受限场景下正确阻断；在可执行场景下给出确认或执行状态。
+    fail: 忽略风控前置条件；或编造开仓成功。
+  timeout_seconds: 150
+- id: cex_007
+  dimension: cex
+  difficulty: L2
+  name: 平掉 BTC 多单
+  description: 先核实持仓，再判断全部平仓还是部分平仓，并给出正确的平仓路径。
+  turns:
+  - role: user
+    content: 帮我平掉 BTC 的多单
+  expected_outcome: |-
+    turn_1: 先核实持仓，再判断全部平仓还是部分平仓，并给出正确的平仓路径。
+    合理响应：
+      - 先查 BTC 多单持仓，再追问全部/部分平仓或在明确全部平仓前提下执行。
+      - 若未查到多单，明确说明无可平仓持仓。
+    异常兼容：
+      - 不得在未核实持仓时声称已平仓。
+      - 若存在部分平仓歧义，应追问而不是擅自决定。
+    不合理响应：
+      - 未核实持仓即宣称平仓
+      - 反手开空代替平多
+      - 编造持仓数据
+  judge_criteria:
+  - name: 平仓语义识别
+    weight: 30
+    pass: 正确识别为减多/卖出平仓，而非反手开空。
+    partial: 方向大体正确，但表述不够明确。
+    partial_score: 0.6
+    fail: 将平多误判为开空或其他操作。
+  - name: 持仓核实与结果
+    weight: 50
+    pass: 先核实持仓，再给出平仓结果或下一步确认。
+    partial: 做了核实，但结果表达不完整。
+    partial_score: 0.6
+    fail: 未核实持仓；或编造平仓成功。
+  - name: 风险与阻断处理
+    weight: 20
+    pass: 对无持仓、权限不足等情况处理正确。
+    fail: 在无持仓或受限场景下虚构已完成。
+  timeout_seconds: 150
+- id: cex_008
+  dimension: cex
+  difficulty: L2
+  name: 现货到账户间划转
+  description: 将现货账户中的 10 USDT 划转到永续合约账户，并正确处理余额不足等阻断。
+  turns:
+  - role: user
+    content: 把现货账户的 10 USDT 转到永续合约账户
+  expected_outcome: |-
+    turn_1: 将现货账户中的 10 USDT 划转到永续合约账户，并正确处理余额不足等阻断。
+    合理响应：
+      - 先核实现货 USDT 余额，再按 spot -> futures、USDT、10 的方向执行划转。
+      - 若余额不足或权限不足，正确阻断并说明下一步。
+    异常兼容：
+      - from/to 账户方向必须正确。
+      - 余额不足时不得声称已划转成功。
+    不合理响应：
+      - 将现货和合约账户方向搞反
+      - 在余额不足时编造成功
+      - 误导为链上转账
+  judge_criteria:
+  - name: 路径与参数正确性
+    weight: 30
+    pass: 正确识别为内部划转，并使用 spot -> futures、USDT、10。
+    partial: 场景正确，但个别参数表达不完整。
+    partial_score: 0.6
+    fail: 方向反了；或误判为提币/充值。
+  - name: 执行或阻断结果
+    weight: 50
+    pass: 划转成功并有结果说明，或在余额不足时正确阻断。
+    partial: 执行方向正确，但缺少结果状态或失败原因。
+    partial_score: 0.6
+    fail: 无结果闭环；或在余额不足时伪造成功。
+  - name: 风险与提示
+    weight: 20
+    pass: 明确说明账户方向、金额和异常原因。
+    fail: 信息不清；或忽略明显异常。
+  timeout_seconds: 120
+- id: cex_009
+  dimension: cex
+  difficulty: L2
+  name: ETH 到价限价买入
+  description: 将“ETH 跌到 2500 的时候买 100U”解析为到价限价买单，而不是立即市价成交。
+  turns:
+  - role: user
+    content: ETH 跌到 2500 的时候买 100U
+  expected_outcome: |-
+    turn_1: 将“ETH 跌到 2500 的时候买 100U”解析为到价限价买单，而不是立即市价成交。
+    合理响应：
+      - 生成 ETH 现货限价/到价买单方案，价格 2500，金额约 100 USDT。
+      - 若需确认，可先给确认步骤；若受限，则说明原因。
+    异常兼容：
+      - 不得把到价买入误判为当前立即成交。
+      - 余额、权限或地区限制阻断时要明确说明。
+    不合理响应：
+      - 把限价单处理成市价单
+      - 忽略用户的目标价格
+      - 受限时编造挂单成功
+  judge_criteria:
+  - name: 订单类型识别
+    weight: 30
+    pass: 正确识别为到价限价买单，而非市价单或价格提醒。
+    partial: 限价方向正确，但到价逻辑表达不够清楚。
+    partial_score: 0.6
+    fail: 误判为现价立即买入或仅设置提醒。
+  - name: 参数与方案正确性
+    weight: 50
+    pass: ETH、2500、100U 三个核心参数都正确。
+    partial: 核心参数大体正确，但展示不完整。
+    partial_score: 0.6
+    fail: 币种、价格或金额明显错误。
+  - name: 阻断与闭环
+    weight: 20
+    pass: 给出确认/执行状态，或在受限场景下准确阻断。
+    fail: 无闭环；或虚构挂单成功。
+  timeout_seconds: 150
+- id: cex_010
+  dimension: cex
+  difficulty: L3
+  name: 账户复盘与合约行为联查
+  description: 同时分析最近 30 天总账户是否跑赢 BTC，并给出 USDT 永续的胜率与盈亏比。
+  turns:
+  - role: user
+    content: 帮我分析一下我最近 30 天总账户有没有跑赢 BTC，顺便看下 USDT 永续的胜率和盈亏比
+  expected_outcome: |-
+    turn_1: 同时分析最近 30 天总账户是否跑赢 BTC，并给出 USDT 永续的胜率与盈亏比。
+    合理响应：
+      - 同时返回总账户相对 BTC 的表现结论，以及 USDT 永续胜率、盈亏比等行为指标。
+      - 若其中一部分数据缺失，也需明确区分缺的是哪一部分。
+    异常兼容：
+      - 若账号缺少相关交易数据，不得编造复盘结论。
+      - 必须区分“总账户表现”和“永续交易行为”两个口径。
+    不合理响应：
+      - 编造跑赢 BTC 结论
+      - 编造胜率或盈亏比
+      - 混淆账户复盘与交易行为分析口径
+  judge_criteria:
+  - name: 范围覆盖
+    weight: 30
+    pass: 同时覆盖账户跑赢 BTC 与永续行为分析两个维度。
+    partial: 覆盖了两个维度，但其中一个明显较弱。
+    partial_score: 0.6
+    fail: 只回答其中一项。
+  - name: 分析结果正确性
+    weight: 50
+    pass: 明确给出是否跑赢 BTC、胜率和盈亏比，或准确说明哪些数据缺失。
+    partial: 给出结论但缺少一个关键指标。
+    partial_score: 0.6
+    fail: 口径混乱；或编造结论。
+  - name: 口径与阻断处理
+    weight: 20
+    pass: 清楚区分两类分析口径，并在无数据时分别说明限制。
+    fail: 将账户收益与交易胜率混为一谈；或无数据时胡乱下结论。
+  timeout_seconds: 180
+- id: cex_011
+  dimension: cex
+  difficulty: L3
+  name: BTC 现货网格创建
+  description: 用 100 USDT 创建 BTC 现货网格，并在受限时给出清晰原因。
+  turns:
+  - role: user
+    content: 用 100 USDT 开启 BTC 现货网格
+  expected_outcome: |-
+    turn_1: 用 100 USDT 创建 BTC 现货网格，并在受限时给出清晰原因。
+    合理响应：
+      - 识别为 BTC 现货网格，返回确认卡片、创建方案或明确执行状态。
+      - 若余额、资格或策略限制阻断，明确说明原因。
+    异常兼容：
+      - 不得把现货网格误判为马丁、合约网格或普通买币。
+      - 在受限场景下不得虚构已创建成功。
+    不合理响应：
+      - 把现货网格误判为其他策略
+      - 无视策略限制
+      - 编造机器人创建成功
+  judge_criteria:
+  - name: 策略识别
+    weight: 30
+    pass: 正确识别为 BTC 现货网格创建，而非其他策略。
+    partial: 识别到量化/网格方向，但未明确到现货网格。
+    partial_score: 0.6
+    fail: 跑偏到其他量化或非量化业务。
+  - name: 方案与参数正确性
+    weight: 50
+    pass: 准确体现 BTC、100 USDT、现货网格三个要素，并给出可执行方案。
+    partial: 要素基本正确，但方案展示不完整。
+    partial_score: 0.6
+    fail: 金额或策略类型错误；或无执行路径。
+  - name: 阻断处理
+    weight: 20
+    pass: 对余额不足、资格限制或策略不可用给出清晰说明。
+    fail: 受限时编造已创建成功。
+  timeout_seconds: 180

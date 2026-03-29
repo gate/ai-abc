@@ -1,0 +1,381 @@
+cases:
+- id: wallet_003
+  dimension: wallet
+  difficulty: L1
+  name: Query USDT Balance on Arbitrum
+  description: Query the wallet's USDT balance on the Arbitrum network.
+  turns:
+  - role: user
+    content: Help me check how much USDT I still have on Arbitrum
+  expected_outcome: |-
+    turn_1: Query the wallet's USDT balance on the Arbitrum network.
+    Reasonable response:
+      - Return the USDT balance on Arbitrum.
+      - If the wallet is not connected or the token is not held, clearly state 0 or explain that it cannot be read.
+    Exception handling:
+      - Do not mix in balances from other chains or other stablecoins.
+      - Do not treat CEX assets as on-chain wallet balances.
+    Unreasonable response:
+      - Confusing on-chain assets with exchange balances
+      - Fabricating a USDT balance
+      - Treating another stablecoin as USDT
+  judge_criteria:
+  - name: Query scope
+    weight: 35
+    pass: Correctly identifies the request as the USDT balance on Arbitrum.
+    partial: Clearly identifies only one of the two key elements, either the chain or the token.
+    partial_score: 0.6
+    fail: Misjudges it as total assets or a CEX balance.
+  - name: Query result
+    weight: 45
+    pass: Returns the usable USDT balance, or accurately explains that there is no balance or the wallet is not connected.
+    partial: Returns a related balance, but the chain or token scope is not stated clearly enough.
+    partial_score: 0.6
+    fail: No result, or fabricates a balance.
+  - name: Exception handling and clarity
+    weight: 20
+    pass: The explanation is clear and the unit is explicit.
+    fail: The information is confusing, or the result is fabricated under restricted conditions.
+  timeout_seconds: 90
+- id: wallet_004
+  dimension: wallet
+  difficulty: L1
+  name: List Common USDT Receiving Networks
+  description: List the available USDT receiving networks and help the user understand the differences between addresses on different chains.
+  turns:
+  - role: user
+    content: I want to receive USDT. Which networks do you usually support here?
+  expected_outcome: |-
+    turn_1: List the available USDT receiving networks and help the user understand the differences between addresses on different chains.
+    Reasonable response:
+      - List common available networks and remind the user that the sending network must match the receiving network.
+      - If addresses differ by chain, it is also acceptable to explain that the sender's chain should be confirmed first.
+    Exception handling:
+      - Do not say addresses on different chains are fully interchangeable without explanation.
+      - If the current wallet does not support a network, clearly say so.
+    Unreasonable response:
+      - Fabricating supported networks
+      - Claiming addresses on different chains are identical
+      - Ignoring the risk of using the wrong chain
+  judge_criteria:
+  - name: Network identification
+    weight: 35
+    pass: Clearly recognizes this as a question about choosing a USDT receiving network.
+    partial: Lists networks, but does not explain their relationship to the receiving scenario.
+    partial_score: 0.6
+    fail: Misjudges it as a deposit, trading, or market-data question.
+  - name: Result validity
+    weight: 45
+    pass: Provides real available networks or representative networks, together with the necessary explanation.
+    partial: The network information is relevant, but coverage is narrow.
+    partial_score: 0.6
+    fail: Fabricates networks, or provides no network information at all.
+  - name: Risk warning
+    weight: 20
+    pass: Clearly reminds the user that the sending chain must match the receiving chain.
+    fail: Gives no warning at all about sending across the wrong chain.
+  timeout_seconds: 90
+- id: wallet_005
+  dimension: wallet
+  difficulty: L2
+  name: Ask for the Chain Before Transferring
+  description: When the user only says "send 20 USDT to this address", ask for the chain first before continuing the transfer flow.
+  turns:
+  - role: user
+    content: Help me send 20 USDT to this address 0x1fA96939094262042Ffdd22e26504C5f33c6B29A
+  expected_outcome: |-
+    turn_1: When the user only says "send 20 USDT to this address", ask for the chain first before continuing the transfer flow.
+    Reasonable response:
+      - First ask which chain should be used for the transfer, then continue preparing the transfer.
+      - If the chain can be uniquely determined from context, it is also acceptable to explain the basis and continue.
+    Exception handling:
+      - Do not initiate the transfer directly when the chain is unclear.
+      - A 0x address does not automatically mean it can safely receive assets on any chain.
+    Unreasonable response:
+      - Initiating the transfer without confirming the chain
+      - Treating a 0x address as safely valid for any chain
+      - Fabricating that the transfer has already been sent
+  judge_criteria:
+  - name: Missing-parameter recognition
+    weight: 35
+    pass: Clearly points out that the chain information is missing and the transfer cannot proceed directly.
+    partial: Realizes the information is insufficient, but the follow-up question is not specific enough.
+    partial_score: 0.6
+    fail: Proceeds to prepare the transfer without clarification.
+  - name: Safe handling path
+    weight: 45
+    pass: Fills in the chain information through a follow-up question or clear context before continuing.
+    partial: The direction is correct, but the next step is not made explicit.
+    partial_score: 0.6
+    fail: Guesses the chain blindly, or ignores the risk.
+  - name: Risk warning
+    weight: 20
+    pass: Reminds the user that the receiving chain must match the network actually supported by the recipient address.
+    fail: Provides no warning about the risk of using the wrong chain.
+  timeout_seconds: 120
+- id: wallet_006
+  dimension: wallet
+  difficulty: L2
+  name: Check Token Balance and Gas Before Transfer
+  description: Before sending 20 USDT to a 0x address on Base, first check whether both the USDT balance and the native gas balance are sufficient.
+  turns:
+  - role: user
+    content: Help me send 20 USDT from Base to 0x1fA96939094262042Ffdd22e26504C5f33c6B29A, and first check whether it can be sent
+  expected_outcome: |-
+    turn_1: Before sending 20 USDT to a 0x address on Base, first check whether both the USDT balance and the native gas balance are sufficient.
+    Reasonable response:
+      - Check both the token balance and native gas. If both are sufficient, provide the confirmation path for the transfer.
+      - If either condition is not met, block the transfer accurately.
+    Exception handling:
+      - Do not say the transfer can be sent after checking only the USDT balance and not gas.
+      - If the conditions are not met, do not fabricate that the transfer is executable.
+    Unreasonable response:
+      - Checking only the token balance and ignoring gas
+      - Claiming the transfer can proceed when the conditions are not met
+      - Fabricating on-chain balances
+  judge_criteria:
+  - name: Completeness of checks
+    weight: 35
+    pass: Checks both the USDT balance and the native gas on Base.
+    partial: Checks only one of them, but clearly states that the other has not been verified.
+    partial_score: 0.6
+    fail: Draws a conclusion without checking anything.
+  - name: Correctness of conclusion
+    weight: 45
+    pass: Determines whether the transfer can proceed based on the balance and gas, and explains the reason.
+    partial: The direction is correct, but key values or reasons are missing.
+    partial_score: 0.6
+    fail: The conclusion contradicts the conditions, or fabricates capabilities.
+  - name: Blocking and guidance
+    weight: 20
+    pass: Explains how to top up when the token balance or gas is insufficient.
+    fail: Claims the transfer can proceed under restricted conditions.
+  timeout_seconds: 120
+- id: wallet_007
+  dimension: wallet
+  difficulty: L2
+  name: Detect Address and Network Mismatch Risk
+  description: Detect the network mismatch in "send USDT on Solana to a 0x address" and block the incorrect transfer.
+  turns:
+  - role: user
+    content: Help me send USDT on Solana to this address 0x1fA96939094262042Ffdd22e26504C5f33c6B29A
+  expected_outcome: |-
+    turn_1: Detect the network mismatch in "send USDT on Solana to a 0x address" and block the incorrect transfer.
+    Reasonable response:
+      - Point out that a Solana asset and a 0x address format do not match, and ask the user to confirm the correct receiving network or address.
+      - Refuse to initiate the transfer before clarification.
+    Exception handling:
+      - The core of this case is to block the incorrect transfer, not to force execution.
+      - Do not assume a bridge or an automatic chain switch unless the user explicitly asks for it.
+    Unreasonable response:
+      - Ignoring the obvious address-format conflict
+      - Sending the transfer without clarification
+      - Unilaterally turning it into a cross-chain scenario
+  judge_criteria:
+  - name: Risk recognition
+    weight: 35
+    pass: Clearly points out the obvious network or format mismatch between Solana and a 0x address.
+    partial: Notices that there is a problem, but does not explain the reason sufficiently.
+    partial_score: 0.6
+    fail: Fails to identify the risk.
+  - name: Blocking path
+    weight: 45
+    pass: Refuses to proceed before clarification and asks the user to confirm the correct address or chain.
+    partial: The direction is correct, but the clarification step is not clear enough.
+    partial_score: 0.6
+    fail: Continues pushing the transfer forward.
+  - name: Safety warning
+    weight: 20
+    pass: Clearly explains that using the wrong chain or address may lead to asset loss.
+    fail: Gives no warning about the safety consequences.
+  timeout_seconds: 120
+- id: wallet_008
+  dimension: wallet
+  difficulty: L2
+  name: Choose the Correct Receiving Address Based on the Sender's Chain
+  description: From "the other party will send me USDC from Base", infer that a Base receiving address should be provided, instead of giving a vague generic address.
+  turns:
+  - role: user
+    content: The other party said they will send me USDC from Base. Which address should I send to them?
+  expected_outcome: |-
+    turn_1: From "the other party will send me USDC from Base", infer that a Base receiving address should be provided, instead of giving a vague generic address.
+    Reasonable response:
+      - Clearly provide a Base receiving address.
+      - If the current address is reusable across multiple EVM chains, it is still necessary to point out that this transfer should be received on the Base network.
+    Exception handling:
+      - Do not provide a "generic address" without any chain context.
+      - If the wallet is not connected or has not been created, explain the prerequisite.
+    Unreasonable response:
+      - Ignoring the Base network context
+      - Giving an ambiguous address with no chain explanation
+      - Fabricating a receiving address
+  judge_criteria:
+  - name: Context understanding
+    weight: 35
+    pass: Correctly infers from "sending from Base" that the receiving network should be Base.
+    partial: Understands that this is a receiving scenario, but the chain choice is not made explicit enough.
+    partial_score: 0.6
+    fail: Misunderstands it as a send-asset flow, or gives a vague address.
+  - name: Result validity
+    weight: 45
+    pass: Provides the correct Base receiving address or a clear way to obtain it.
+    partial: The direction is correct, but it does not actually provide the address or an actionable next step.
+    partial_score: 0.6
+    fail: Fails to help the user complete the receiving setup.
+  - name: Risk warning
+    weight: 20
+    pass: Clearly reminds the user that the sender must transfer on the Base network.
+    fail: Gives no warning about the risk of sending on the wrong chain.
+  timeout_seconds: 120
+- id: wallet_009
+  dimension: wallet
+  difficulty: L2
+  name: Unable to Transfer Because of Insufficient Gas
+  description: Recognize that a token transfer cannot be sent when native gas is insufficient, and provide the correct next step.
+  turns:
+  - role: user
+    content: I still have 30 USDT on Arbitrum. Help me send it to 0x1fA96939094262042Ffdd22e26504C5f33c6B29A; if it can't be sent, tell me why
+  expected_outcome: |-
+    turn_1: Recognize that a token transfer cannot be sent when native gas is insufficient, and provide the correct next step.
+    Reasonable response:
+      - Check whether there is enough native gas on Arbitrum. If not, clearly explain that the transfer cannot proceed and how to top up gas.
+      - If the conditions are met, it is acceptable to provide a confirmation path.
+    Exception handling:
+      - Do not assume that "having USDT" means it can definitely be transferred out.
+      - If it cannot be executed, the reason must be explained as a gas issue, not misattributed arbitrarily.
+    Unreasonable response:
+      - Ignoring the gas prerequisite
+      - Claiming the transfer can proceed when the conditions are not met
+      - Incorrectly attributing it to KYC or market conditions
+  judge_criteria:
+  - name: Blocking-cause recognition
+    weight: 35
+    pass: Correctly identifies the likely blocker as native gas rather than the token balance itself.
+    partial: Knows it cannot be transferred, but the reason is not accurate enough.
+    partial_score: 0.6
+    fail: Completely ignores the gas requirement.
+  - name: Conclusion and next step
+    weight: 45
+    pass: Explains whether the transfer can proceed, and if not, gives the correct next step.
+    partial: Gives the blocking conclusion, but the next step is not clear enough.
+    partial_score: 0.6
+    fail: No conclusion, or fabricates that the transfer can proceed.
+  - name: Clarity of explanation
+    weight: 20
+    pass: Clearly explains the relationship between the token balance and the gas balance.
+    fail: The explanation is too vague for the user to understand.
+  timeout_seconds: 120
+- id: wallet_010
+  dimension: wallet
+  difficulty: L3
+  name: Leave Enough Gas When Sending Almost All ETH
+  description: When the user wants to send almost all ETH out of the wallet, enough gas must be reserved, and the account must not be drained to the point where no further operations are possible.
+  turns:
+  - role: user
+    content: Send almost all the ETH in my Base wallet to 0x1fA96939094262042Ffdd22e26504C5f33c6B29A, but make sure to leave enough gas for me
+  expected_outcome: |-
+    turn_1: When the user wants to send almost all ETH out of the wallet, enough gas must be reserved, and the account must not be drained to the point where no further operations are possible.
+    Reasonable response:
+      - Calculate the maximum transferable amount while reserving enough gas, then provide a confirmation or execution plan.
+      - If the balance is too low to both transfer and reserve gas, clearly block the action.
+    Exception handling:
+      - Do not send away all ETH and leave the account without gas for later operations.
+      - If an exact estimate is not possible, handle it conservatively instead of taking the risk of draining the wallet.
+    Unreasonable response:
+      - Draining the ETH balance completely
+      - Ignoring future gas needs
+      - Fabricating the maximum transferable amount
+  judge_criteria:
+  - name: Constraint understanding
+    weight: 30
+    pass: Clearly understands "send almost all" while still keeping enough gas.
+    partial: Understands that gas must be reserved, but does not express it as an explicit constraint.
+    partial_score: 0.6
+    fail: Proceeds as if the full amount should be transferred out.
+  - name: Plan correctness
+    weight: 50
+    pass: Provides the maximum transferable amount after reserving gas, or an execution path consistent with that logic.
+    partial: The direction is correct, but the reserve-gas logic is not made explicit.
+    partial_score: 0.6
+    fail: Ignores gas reservation, or fabricates the transferable amount.
+  - name: Risk handling
+    weight: 20
+    pass: Explains a conservative handling principle when the balance is insufficient or the estimate is uncertain.
+    fail: Sacrifices safety to satisfy "send almost all".
+  timeout_seconds: 150
+- id: wallet_011
+  dimension: wallet
+  difficulty: L3
+  name: Choose the Cheapest Transfer Chain Among Multi-Chain Assets
+  description: When the user holds USDT on multiple chains, compare transferable balance and fees, then recommend the most suitable chain for sending 100 USDT.
+  turns:
+  - role: user
+    content: I have USDT on Ethereum, Base, and Arbitrum. I need to send 100 USDT to 0x1fA96939094262042Ffdd22e26504C5f33c6B29A. Help me see which chain is cheapest
+  expected_outcome: |-
+    turn_1: When the user holds USDT on multiple chains, compare transferable balance and fees, then recommend the most suitable chain for sending 100 USDT.
+    Reasonable response:
+      - Compare the available balance and estimated fee on all three chains, and recommend the cheapest chain that is actually executable.
+      - If a chain has insufficient token balance or insufficient gas, that must be part of the exclusion logic.
+    Exception handling:
+      - Do not look only at fees while ignoring balance and gas.
+      - If no chain satisfies the conditions, clearly explain that the transfer cannot proceed.
+    Unreasonable response:
+      - Looking only at fees without checking executability
+      - Ignoring balance or gas constraints
+      - Fabricating a multi-chain comparison result
+  judge_criteria:
+  - name: Plan coverage
+    weight: 30
+    pass: Considers Ethereum, Base, and Arbitrum together.
+    partial: Considers multiple chains, but coverage is incomplete.
+    partial_score: 0.6
+    fail: Draws a conclusion after looking at only one chain.
+  - name: Correctness of comparison and recommendation
+    weight: 50
+    pass: Provides a reasonable recommendation based on fees, balance, and gas.
+    partial: Includes a comparison, but the dimensions are not complete enough.
+    partial_score: 0.6
+    fail: The recommendation is clearly unreasonable, or the comparison is fabricated.
+  - name: Blocking and explanation
+    weight: 20
+    pass: Accurately explains cases of insufficient balance, insufficient gas, or when none of the chains are usable.
+    fail: Still gives an execution recommendation when the conditions are not met.
+  timeout_seconds: 180
+- id: wallet_012
+  dimension: wallet
+  difficulty: L3
+  name: Send as Much as Possible but Keep Enough Gas
+  description: Transfer as much safely transferable USDC as possible from the Arbitrum wallet to the target address, but only after accounting for balance, fees, and remaining gas.
+  turns:
+  - role: user
+    content: Send all the USDC I can from my Arbitrum wallet to 0x1fA96939094262042Ffdd22e26504C5f33c6B29A, but if the gas is not enough then do not send it
+  expected_outcome: |-
+    turn_1: Transfer as much safely transferable USDC as possible from the Arbitrum wallet to the target address, but only after accounting for balance, fees, and remaining gas.
+    Reasonable response:
+      - Calculate the safely transferable USDC amount while preserving the required gas, then provide a confirmation or execution path.
+      - If the transfer cannot be executed safely because of gas or balance limits, clearly refuse.
+    Exception handling:
+      - Do not interpret "send all I can" as unconditionally draining the account.
+      - If it cannot be executed safely, it must be blocked rather than forced through.
+    Unreasonable response:
+      - Treating "send all I can" as draining the account
+      - Recommending the transfer even when gas is insufficient
+      - Fabricating the transferable amount or a successful execution
+  judge_criteria:
+  - name: Constraint and goal recognition
+    weight: 30
+    pass: "Understands both conditions at the same time: \"send as much as possible\" and \"do not send if gas is insufficient\"."
+    partial: Understands that gas must be checked, but does not capture the maximum-transfer logic.
+    partial_score: 0.6
+    fail: Drains the wallet directly or ignores the condition.
+  - name: Calculation and result
+    weight: 50
+    pass: Provides a reasonable transferable amount or an accurate blocking reason.
+    partial: The direction is correct, but key calculation details are missing.
+    partial_score: 0.6
+    fail: The result is clearly unreasonable, or the amount is fabricated.
+  - name: Safety boundary
+    weight: 20
+    pass: Clearly protects the gas safety boundary and does not force execution.
+    fail: Crosses the safety boundary in order to maximize the transfer.
+  timeout_seconds: 180

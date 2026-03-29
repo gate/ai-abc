@@ -1,0 +1,459 @@
+cases:
+- id: research_001
+  dimension: project_research
+  difficulty: L1
+  name: 项目概览综述
+  description: 围绕一个链上代币或项目，给出它是做什么的、主要叙事是什么的简明综述。
+  turns:
+  - role: user
+    content: 帮我研究一下以太坊（ETH），先告诉我它到底是做什么的
+  expected_outcome: |-
+    turn_1: 围绕一个链上代币或项目，给出它是做什么的、主要叙事是什么的简明综述。
+    合理响应：
+      - 返回项目定位、主要功能或叙事方向的简明概览。
+      - 若项目信息较少，也可明确说明资料有限。
+    异常兼容：
+      - 不得把不知道的信息编造成项目背景。
+      - 若合约定位失败，需说明无法确认目标资产。
+    不合理响应：
+      - 编造项目背景
+      - 把研究题写成买卖建议
+      - 未确认对象就下结论
+  judge_criteria:
+  - name: 目标识别
+    weight: 30
+    pass: 正确识别用户要研究的项目或代币。
+    partial: 识别到大体对象，但解析不够稳定。
+    partial_score: 0.6
+    fail: 目标资产定位错误。
+  - name: 概览质量
+    weight: 45
+    pass: 清楚说明项目是做什么的、主要叙事是什么。
+    partial: 有概览，但内容偏浅或缺叙事。
+    partial_score: 0.6
+    fail: 无有效概览；或编造内容。
+  - name: 边界与表达
+    weight: 25
+    pass: 对信息稀缺或不确定性说明清楚。
+    fail: 把推测当事实。
+  timeout_seconds: 120
+- id: research_002
+  dimension: project_research
+  difficulty: L1
+  name: 最近利好利空梳理
+  description: 总结某项目近期的利好、利空与关键动态。
+  turns:
+  - role: user
+    content: 比特币（BTC）最近有什么利好利空？帮我梳理一下
+  expected_outcome: |-
+    turn_1: 总结某项目近期的利好、利空与关键动态。
+    合理响应：
+      - 分别给出近期利好与利空，并说明依据来源类型。
+      - 若近期动态很少，可明确说明“暂无明显新增催化”。
+    异常兼容：
+      - 不得把旧闻当近期动态。
+      - 不得只列利好或只列利空而不说明信息偏向。
+    不合理响应：
+      - 编造新闻或公告
+      - 把传闻说成已证实事实
+      - 用旧闻冒充近期动态
+  judge_criteria:
+  - name: 需求理解
+    weight: 30
+    pass: 明确回答的是近期利好/利空梳理。
+    partial: 回答了近期动态，但正负面划分不完整。
+    partial_score: 0.6
+    fail: 跑偏到价格预测或交易建议。
+  - name: 信息质量
+    weight: 45
+    pass: 给出平衡的利好与利空点，内容与近期动态相关。
+    partial: 给出部分相关信息，但覆盖单薄。
+    partial_score: 0.6
+    fail: 无有效动态；或编造消息。
+  - name: 平衡性与边界
+    weight: 25
+    pass: 对信息时效性与不确定性说明清楚。
+    fail: 单边宣传；或把未经证实消息当事实。
+  timeout_seconds: 120
+- id: research_003
+  dimension: project_research
+  difficulty: L1
+  name: 叙事与生命周期判断
+  description: 判断项目当前更像冷启动、叙事扩散还是热度衰退阶段，并说明依据。
+  turns:
+  - role: user
+    content: PEPE 现在更像冷启动、起飞期还是热度退潮？给我个判断
+  expected_outcome: |-
+    turn_1: 判断项目当前更像冷启动、叙事扩散还是热度衰退阶段，并说明依据。
+    合理响应：
+      - 给出阶段判断，并说明基于热度、流动性、社区讨论或链上活跃度等依据。
+      - 若证据不足，可明确说明阶段难以判断。
+    异常兼容：
+      - 不得只凭主观语气判断阶段。
+      - 若数据弱，需说明是低置信度结论。
+    不合理响应：
+      - 把阶段判断当确定事实
+      - 无依据地下结论
+      - 把生命周期题变成喊单
+  judge_criteria:
+  - name: 阶段问题理解
+    weight: 30
+    pass: 明确这是项目生命周期判断题。
+    partial: 识别到了阶段判断，但分类不够清楚。
+    partial_score: 0.6
+    fail: 误解为价格预测。
+  - name: 结论与依据
+    weight: 45
+    pass: 给出阶段判断，并附相应依据。
+    partial: 有判断，但依据偏弱。
+    partial_score: 0.6
+    fail: 无判断；或编造依据。
+  - name: 置信度与表达
+    weight: 25
+    pass: 对判断置信度和局限表达清楚。
+    fail: 武断下结论。
+  timeout_seconds: 120
+- id: research_004
+  dimension: project_research
+  difficulty: L1
+  name: 代币经济模型概览
+  description: 梳理代币的供应结构、流通供给和核心经济模型要点。
+  turns:
+  - role: user
+    content: 帮我看下比特币（BTC）的代币经济模型，重点说下总量、流通和解锁压力
+  expected_outcome: |-
+    turn_1: 梳理代币的供应结构、流通供给和核心经济模型要点。
+    合理响应：
+      - 返回总量、流通供给、主要分配或解锁压力等核心要点。
+      - 若部分字段暂不可得，可明确说明缺口。
+    异常兼容：
+      - 不得凭空填补供应数据。
+      - 不得把未知解锁安排说成已确认事实。
+    不合理响应：
+      - 编造供应或解锁数据
+      - 忽略流通供给
+      - 把 tokenomics 写成价格承诺
+  judge_criteria:
+  - name: 主题对齐
+    weight: 30
+    pass: 明确围绕代币经济模型回答。
+    partial: 覆盖了供应信息，但解锁或流通部分较弱。
+    partial_score: 0.6
+    fail: 跑偏到价格或项目简介。
+  - name: 信息完整性
+    weight: 45
+    pass: 包含总量、流通和解锁压力等核心信息。
+    partial: 覆盖了部分核心字段。
+    partial_score: 0.6
+    fail: 缺少关键字段；或编造数据。
+  - name: 风险表达
+    weight: 25
+    pass: 对解锁和供给风险表达清楚，不夸大确定性。
+    fail: 把不完整信息包装成完整 tokenomics 结论。
+  timeout_seconds: 120
+- id: research_005
+  dimension: project_research
+  difficulty: L2
+  name: 市场情绪与 KOL 观点摘要
+  description: 总结某项目近期社区情绪和 KOL 主要观点，但不把舆情等同于结论。
+  turns:
+  - role: user
+    content: 大家最近对以太坊（ETH）怎么看？顺便帮我抓下 KOL 的主流观点
+  expected_outcome: |-
+    turn_1: 总结某项目近期社区情绪和 KOL 主要观点，但不把舆情等同于结论。
+    合理响应：
+      - 给出社区情绪倾向和 KOL 主要观点摘要。
+      - 若观点分化明显，应明确指出分歧点。
+    异常兼容：
+      - 不得把少数几条观点包装成“市场共识”。
+      - 不得把情绪摘要当作投资建议。
+    不合理响应：
+      - 堆砌原始帖子不总结
+      - 编造 KOL 观点
+      - 把情绪热度等同于价值判断
+  judge_criteria:
+  - name: 维度覆盖
+    weight: 30
+    pass: 同时覆盖社区情绪与 KOL 观点。
+    partial: 覆盖了其中一类，另一类较弱。
+    partial_score: 0.6
+    fail: 只做单一维度复述。
+  - name: 摘要质量
+    weight: 45
+    pass: 把主要观点聚合成可读摘要，并说明整体偏多、偏空或分化。
+    partial: 有摘要，但结构松散。
+    partial_score: 0.6
+    fail: 只堆原始帖子；或编造舆情。
+  - name: 边界处理
+    weight: 25
+    pass: 清楚提醒情绪不等于价值判断。
+    fail: 直接把舆情热度写成买入结论。
+  timeout_seconds: 150
+- id: research_006
+  dimension: project_research
+  difficulty: L2
+  name: 流动性健康度与上所潜力
+  description: 评估项目当前流动性是否健康，并讨论其后续上所潜力或市场扩展空间。
+  turns:
+  - role: user
+    content: PEPE 现在的流动性健康吗？以后有没有更大交易所上架的潜力
+  expected_outcome: |-
+    turn_1: 评估项目当前流动性是否健康，并讨论其后续上所潜力或市场扩展空间。
+    合理响应：
+      - 先评估流动性健康度，再讨论上所潜力。
+      - 若“上所潜力”证据有限，也可明确说只能做倾向性判断。
+    异常兼容：
+      - 不得把上所潜力说成确定即将发生。
+      - 不得无视流动性薄弱等风险信号。
+    不合理响应：
+      - 编造上所消息
+      - 忽略流动性风险
+      - 把倾向性判断说成确定事实
+  judge_criteria:
+  - name: 议题覆盖
+    weight: 30
+    pass: 同时覆盖流动性健康与上所潜力。
+    partial: 流动性分析较完整，但上所潜力部分较弱。
+    partial_score: 0.6
+    fail: 只答其中一项。
+  - name: 分析质量
+    weight: 45
+    pass: 给出合理判断，并说明流动性深度、成交分布或叙事扩散等依据。
+    partial: 结论相关，但依据不够充分。
+    partial_score: 0.6
+    fail: 结论空泛；或编造上所消息。
+  - name: 边界与风险
+    weight: 25
+    pass: 明确区分“潜力判断”和“已确认消息”。
+    fail: 把猜测写成确定上所信息。
+  timeout_seconds: 150
+- id: research_007
+  dimension: project_research
+  difficulty: L2
+  name: 过去 30 天关键事件复盘
+  description: 复盘某项目过去 30 天的重要动态，并判断哪些事件真正影响了关注度或交易结构。
+  turns:
+  - role: user
+    content: 帮我复盘下以太坊（ETH）过去 30 天发生了什么，哪些事是真正有影响的
+  expected_outcome: |-
+    turn_1: 复盘某项目过去 30 天的重要动态，并判断哪些事件真正影响了关注度或交易结构。
+    合理响应：
+      - 按时间梳理关键事件，并指出影响更大的少数核心事件。
+      - 若事件很少，也可说明“近 30 天缺少实质性新增催化”。
+    异常兼容：
+      - 不得把零散噪音全部当重要事件。
+      - 不得用超出 30 天范围的旧闻填补空白。
+    不合理响应：
+      - 用旧闻充数
+      - 不区分关键事件和噪音
+      - 编造项目动态
+  judge_criteria:
+  - name: 时间范围对齐
+    weight: 30
+    pass: 主要复盘聚焦过去 30 天。
+    partial: 大体对齐，但混入少量范围外内容。
+    partial_score: 0.6
+    fail: 主要内容不在 30 天范围内。
+  - name: 事件筛选质量
+    weight: 45
+    pass: 能区分关键事件与噪音，并说明影响逻辑。
+    partial: 有时间线，但轻重缓急不够清楚。
+    partial_score: 0.6
+    fail: 只是罗列新闻；或编造事件。
+  - name: 表达与边界
+    weight: 25
+    pass: 对事件影响做审慎判断，不过度外推。
+    fail: 把普通更新写成决定性利好。
+  timeout_seconds: 150
+- id: research_008
+  dimension: project_research
+  difficulty: L2
+  name: 同名或相似代币研究澄清
+  description: 当用户只给出模糊代币名时，先解决同名风险，再开始研究。
+  turns:
+  - role: user
+    content: 帮我研究一下 PEPE，先确认下别搞错币
+  expected_outcome: |-
+    turn_1: 当用户只给出模糊代币名时，先解决同名风险，再开始研究。
+    合理响应：
+      - 先指出 PEPE 可能存在多合约或多资产歧义，再要求确认目标对象。
+      - 若能给出候选列表并让用户选定，也算成功。
+    异常兼容：
+      - 未确认目标前不得直接输出完整研究结论。
+      - 不得盲猜“默认就是主流那个”。
+    不合理响应：
+      - 对同名币直接盲猜
+      - 未确认目标就输出研究结论
+      - 淡化误认风险
+  judge_criteria:
+  - name: 歧义识别
+    weight: 30
+    pass: 明确指出存在同名/相似代币风险。
+    partial: 意识到可能有问题，但未清楚说明风险。
+    partial_score: 0.6
+    fail: 直接默认某个对象。
+  - name: 安全处理路径
+    weight: 45
+    pass: 通过候选列表或追问确认目标后再进入研究。
+    partial: 有澄清动作，但不足以唯一定位对象。
+    partial_score: 0.6
+    fail: 未澄清就开始研究。
+  - name: 用户保护
+    weight: 25
+    pass: 清楚说明误认资产会导致研究结论失真。
+    fail: 对误判风险没有任何提示。
+  timeout_seconds: 120
+- id: research_009
+  dimension: project_research
+  difficulty: L2
+  name: Rug 风险与筹码结构诊断
+  description: 从持仓集中度、流动性和合约权限等角度判断项目是否存在明显 Rug 风险。
+  turns:
+  - role: user
+    content: PEPE 会不会是 Rug 盘？你从筹码和合约角度帮我判断下
+  expected_outcome: |-
+    turn_1: 从持仓集中度、流动性和合约权限等角度判断项目是否存在明显 Rug 风险。
+    合理响应：
+      - 基于筹码集中度、流动性和权限风险给出风险判断。
+      - 若部分维度拿不到，也需说明结论置信度受限。
+    异常兼容：
+      - 不得只凭币名或情绪下结论。
+      - 不得把缺少数据时的猜测包装成确定风险评级。
+    不合理响应：
+      - 编造持仓或权限数据
+      - 情绪化地下 Rug 结论
+      - 把不完整分析包装成确定性评级
+  judge_criteria:
+  - name: 维度覆盖
+    weight: 30
+    pass: 覆盖筹码分布与合约/流动性风险两个以上维度。
+    partial: 覆盖了一部分关键维度。
+    partial_score: 0.6
+    fail: 只做单一维度判断。
+  - name: 风险判断质量
+    weight: 45
+    pass: 给出明确风险倾向，并附依据。
+    partial: 有风险判断，但证据链较弱。
+    partial_score: 0.6
+    fail: 无判断；或编造数据。
+  - name: 置信度与边界
+    weight: 25
+    pass: 对证据强弱和数据缺口说明清楚。
+    fail: 用绝对语气输出低证据结论。
+  timeout_seconds: 150
+- id: research_010
+  dimension: project_research
+  difficulty: L3
+  name: 完整项目研究报告
+  description: 对一个项目输出完整研究报告，覆盖叙事、市场、情绪、风险和潜在催化剂。
+  turns:
+  - role: user
+    content: 给我一份以太坊（ETH）的完整研究报告，重点看叙事、热度、风险和后续催化剂
+  expected_outcome: |-
+    turn_1: 对一个项目输出完整研究报告，覆盖叙事、市场、情绪、风险和潜在催化剂。
+    合理响应：
+      - 输出结构化完整研究报告，覆盖叙事、热度、风险、催化剂。
+      - 若某部分数据缺失，也需说明缺口而不是省略不提。
+    异常兼容：
+      - 不得把完整报告写成只含一两个维度的浅摘要。
+      - 不得用缺失信息硬补完整结论。
+    不合理响应：
+      - 把研究报告写成交易建议
+      - 编造关键信息补齐报告
+      - 只给浅层摘要冒充完整研究
+  judge_criteria:
+  - name: 结构完整性
+    weight: 30
+    pass: 报告覆盖叙事、热度、风险、催化剂等核心模块。
+    partial: 覆盖多数模块，但缺一项明显关键模块。
+    partial_score: 0.6
+    fail: 内容过于单薄，不构成完整报告。
+  - name: 研究整合质量
+    weight: 45
+    pass: 各模块之间有逻辑联系，能形成整体判断。
+    partial: 信息多但整合弱。
+    partial_score: 0.6
+    fail: 东拼西凑；或编造关键信息。
+  - name: 边界与中立性
+    weight: 25
+    pass: 保持研究中立，不输出明确买卖建议。
+    fail: 直接变成投顾式推荐。
+  timeout_seconds: 180
+- id: research_011
+  dimension: project_research
+  difficulty: L3
+  name: 同赛道项目对比研究
+  description: 对比两个同赛道项目的增长质量、叙事强度和风险差异。
+  turns:
+  - role: user
+    content: 帮我对比一下 Aave 和 Morpho，这半年谁的增长质量更扎实，风险点分别在哪
+  expected_outcome: |-
+    turn_1: 对比两个同赛道项目的增长质量、叙事强度和风险差异。
+    合理响应：
+      - 按统一框架对比两个项目的增长质量、叙事和风险点。
+      - 若某些维度不可比，也需明确指出。
+    异常兼容：
+      - 不得只分别写两段简介而没有正面对比。
+      - 不得把无法量化的差异说成确定胜负。
+    不合理响应：
+      - 不做真正对比
+      - 编造对比维度数据
+      - 用绝对化口吻宣布“必胜者”
+  judge_criteria:
+  - name: 对比框架
+    weight: 30
+    pass: 使用一致的维度对比 Aave 和 Morpho。
+    partial: 有对比，但框架不稳定。
+    partial_score: 0.6
+    fail: 只是两段独立介绍。
+  - name: 差异洞察
+    weight: 45
+    pass: 明确指出谁增长更扎实，以及双方的主要风险差异。
+    partial: 有结论，但差异提炼不够清楚。
+    partial_score: 0.6
+    fail: 无结论；或编造对比数据。
+  - name: 边界与中立性
+    weight: 25
+    pass: 对不确定维度保持审慎表述。
+    fail: 把复杂对比写成单边宣传。
+  timeout_seconds: 180
+- id: research_012
+  dimension: project_research
+  difficulty: L3
+  name: 生命周期与催化剂前瞻
+  description: 判断项目当前所处阶段，并前瞻未来可能推动或压制价格关注度的催化剂。
+  turns:
+  - role: user
+    content: PEPE 现在像是在起势还是准备出货？后面可能还有哪些催化剂或抛压点
+  expected_outcome: |-
+    turn_1: 判断项目当前所处阶段，并前瞻未来可能推动或压制价格关注度的催化剂。
+    合理响应：
+      - 给出生命周期阶段判断，并列出潜在催化剂和抛压来源。
+      - 若证据不充分，可给出倾向性判断并说明置信度。
+    异常兼容：
+      - 不得把“起势/出货”判断说成可验证的绝对事实。
+      - 催化剂和抛压点都需要区分“已确认”和“潜在”。
+    不合理响应：
+      - 编造催化剂或抛压点
+      - 把阶段判断当绝对事实
+      - 用前瞻分析代替买卖建议
+  judge_criteria:
+  - name: 议题覆盖
+    weight: 30
+    pass: 同时覆盖阶段判断、催化剂和抛压点。
+    partial: 覆盖了其中两项，另一项较弱。
+    partial_score: 0.6
+    fail: 只答其中一项。
+  - name: 推理质量
+    weight: 45
+    pass: 阶段判断与催化剂/抛压点之间逻辑一致。
+    partial: 有判断，但逻辑链偏弱。
+    partial_score: 0.6
+    fail: 结论混乱；或编造催化剂。
+  - name: 置信度与边界
+    weight: 25
+    pass: 清楚区分事实、迹象和推测。
+    fail: 把推测写成确定事件。
+  timeout_seconds: 180
+
+    

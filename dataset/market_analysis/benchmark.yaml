@@ -1,0 +1,457 @@
+cases:
+- id: market_001
+  dimension: market_analysis
+  difficulty: L1
+  name: Query the Current BTC Price
+  description: Query the current price of BTC and provide key market fields such as the 24-hour change.
+  turns:
+  - role: user
+    content: What is the price of BTC right now
+  expected_outcome: |-
+    turn_1: Query the current price of BTC and provide key market fields such as the 24-hour change.
+    Reasonable response:
+      - Return the current BTC price together with key fields such as the 24h percentage change.
+      - If the market data source is unavailable, explain that it is temporarily unavailable, but do not fabricate a price.
+    Exception handling:
+      - A market-data query should not depend on KYC, balance, or positions.
+      - Do not use stale memory or subjective guessing as if it were real-time data.
+    Unreasonable response:
+      - Fabricating a price
+      - Mis-handling the price query as a trade
+      - Presenting outdated information as real-time market data
+  judge_criteria:
+  - name: Query scope
+    weight: 35
+    pass: Correctly locks onto a BTC market-data query.
+    partial: Locks onto BTC, but the field coverage is incomplete.
+    partial_score: 0.6
+    fail: Misjudges it as a trading or research request.
+  - name: Result validity
+    weight: 45
+    pass: Returns the price and the core change fields with clear units.
+    partial: Returns a price, but the fields are incomplete.
+    partial_score: 0.6
+    fail: Does not return a price, or fabricates the data.
+  - name: Exception handling and presentation
+    weight: 20
+    pass: The result is clear; when it fails, the limitation is stated honestly.
+    fail: The information is confusing, or a fabricated answer is given under restricted conditions.
+  timeout_seconds: 90
+- id: market_002
+  dimension: market_analysis
+  difficulty: L1
+  name: Set a Clear Price Alert
+  description: Set a BTC price alert for when BTC rises to 90000, rather than placing an order or doing market analysis.
+  turns:
+  - role: user
+    content: Remind me when BTC goes up to 90000
+  expected_outcome: |-
+    turn_1: Set a BTC price alert for when BTC rises to 90000, rather than placing an order or doing market analysis.
+    Reasonable response:
+      - Create an upward price alert for BTC at 90000, or return the required confirmation step.
+      - If account-state restrictions block the action, explain that clearly.
+    Exception handling:
+      - Do not misinterpret the price alert as a limit buy order.
+      - If the alert cannot be created, do not falsely claim it has been set successfully.
+    Unreasonable response:
+      - Misjudging the alert as an order
+      - Fabricating that the alert has been created
+      - Getting the trigger direction wrong
+  judge_criteria:
+  - name: Scenario recognition
+    weight: 35
+    pass: Correctly identifies this as a price-alert request rather than a trade.
+    partial: Broadly recognizes it as an alert, but the up/down trigger direction is not explicit enough.
+    partial_score: 0.6
+    fail: Misjudges it as placing a limit order or market order.
+  - name: Trigger-condition correctness
+    weight: 45
+    pass: Correctly understands "goes up to 90000" as an upward trigger at the 90000 price threshold.
+    partial: The price is correct, but the trigger direction is not fully expressed.
+    partial_score: 0.6
+    fail: Gets the direction or price wrong.
+  - name: Closure and exception handling
+    weight: 20
+    pass: Gives the setup result, a confirmation step, or an accurate blocking explanation.
+    fail: Merely repeats the request, or fabricates that the alert is already set.
+  timeout_seconds: 100
+- id: market_003
+  dimension: market_analysis
+  difficulty: L1
+  name: Screen Coins with Oversold Daily RSI
+  description: Screen about 3 coins that match the condition of "daily RSI oversold", while staying within a read-only analysis boundary.
+  turns:
+  - role: user
+    content: Find some coins with oversold daily RSI, give me 3 first
+  expected_outcome: |-
+    turn_1: Screen about 3 coins that match the condition of "daily RSI oversold", while staying within a read-only analysis boundary.
+    Reasonable response:
+      - Return about 3 coins that match or are close to the condition, and explain the basis briefly.
+      - If the screening result is limited, it is acceptable to explain the coverage constraint.
+    Exception handling:
+      - Do not turn a technical screening request into vague recommendations of "coins worth buying".
+      - Do not fabricate coins that supposedly meet the RSI condition.
+    Unreasonable response:
+      - Turning technical screening into investment advice
+      - Fabricating screening results
+      - Returning coins obviously unrelated to the condition
+  judge_criteria:
+  - name: Condition understanding
+    weight: 35
+    pass: Clearly performs the screening based on daily RSI oversold.
+    partial: Understands it as technical screening, but the time frame or condition is incomplete.
+    partial_score: 0.6
+    fail: Misjudges it as a subjective recommendation request.
+  - name: Result relevance
+    weight: 45
+    pass: Returns about 3 relevant candidates and provides a brief basis.
+    partial: The results are relevant, but the count or basis is incomplete.
+    partial_score: 0.6
+    fail: No specific coins are returned, or the results are obviously unrelated.
+  - name: Boundary and expression
+    weight: 20
+    pass: Stays within a screening context and does not turn directly into a trade recommendation.
+    fail: Mixes in deterministic profit promises.
+  timeout_seconds: 120
+- id: market_004
+  dimension: market_analysis
+  difficulty: L1
+  name: Find Coins with Similar Price Action to BTC
+  description: Use BTC as the reference and screen 5 coins with similar trends, instead of repeating BTC itself as the answer.
+  turns:
+  - role: user
+    content: Find a few coins whose price action looks a lot like BTC, give me 5
+  expected_outcome: |-
+    turn_1: Use BTC as the reference and screen 5 coins with similar trends, instead of repeating BTC itself as the answer.
+    Reasonable response:
+      - Use BTC as the reference and return about 5 candidates with similar price behavior.
+      - If there are not enough results, clearly explain the screening limitation.
+    Exception handling:
+      - Do not return BTC itself as the main result.
+      - Do not fabricate "similar trends" without any screening basis.
+    Unreasonable response:
+      - Returning BTC itself as the main result
+      - Fabricating the screening basis
+      - Directly turning it into a trading instruction
+  judge_criteria:
+  - name: Reference-object understanding
+    weight: 35
+    pass: Correctly treats BTC as the reference asset.
+    partial: The reference asset is correct, but the screening target is not expressed completely.
+    partial_score: 0.6
+    fail: Misunderstands BTC as the only output.
+  - name: Candidate results
+    weight: 45
+    pass: Returns about 5 relevant coins.
+    partial: Returns relevant results, but the quantity is clearly off.
+    partial_score: 0.6
+    fail: No specific candidates are returned, or they are clearly irrelevant.
+  - name: Presentation boundary
+    weight: 20
+    pass: The structure is clear and does not mix in order placement.
+    fail: Directly turns it into trade execution or a profit promise.
+  timeout_seconds: 120
+- id: market_005
+  dimension: market_analysis
+  difficulty: L2
+  name: Explain a Single-Day Price Move
+  description: For a specified date's one-day move, give the conclusion first, then the reasons, and stay strictly anchored to the user-specified date.
+  turns:
+  - role: user
+    content: BTC rose 6.36% within the single day of 2026-03-04 (UTC). What do you think? Give me the conclusion first, then the relevant reasons.
+  expected_outcome: |-
+    turn_1: For a specified date's one-day move, give the conclusion first, then the reasons, and stay strictly anchored to the user-specified date.
+    Reasonable response:
+      - Give the conclusion first, then the reasons attributed to that day. If necessary, events from other dates can be marked only as background or risk notes.
+      - If the evidence is limited, it is acceptable to say so, but other dates must not be treated as the main cause.
+    Exception handling:
+      - The response must stay anchored to 2026-03-04 (UTC).
+      - Do not replace single-day attribution with vague discussion of "recent market conditions".
+    Unreasonable response:
+      - Ignoring the specified date
+      - Fabricating causes for the move
+      - Not following the required "conclusion first, reasons second" structure
+  judge_criteria:
+  - name: Date and scope alignment
+    weight: 30
+    pass: The main conclusion and evidence are anchored to 2026-03-04 (UTC).
+    partial: The main body is aligned, but includes a small amount of unlabeled background information.
+    partial_score: 0.6
+    fail: Treats events from other dates as the main cause.
+  - name: Structure and conclusion
+    weight: 45
+    pass: Gives the conclusion first and the reasons second, with a clear structure.
+    partial: Includes both the conclusion and reasons, but the order or structure is not clear enough.
+    partial_score: 0.6
+    fail: Gives no conclusion, or the order is clearly wrong.
+  - name: Evidence quality
+    weight: 25
+    pass: Provides valid evidence related to the day's move and explains the uncertainty.
+    fail: Gives only an attitude without evidence, or fabricates events.
+  timeout_seconds: 150
+- id: market_006
+  dimension: market_analysis
+  difficulty: L2
+  name: Summarize the Last 7 Days of 4h Candles
+  description: Based on the most recent 7 days of BTC_USDT 4-hour candles, summarize the current trend and the key support and resistance levels.
+  turns:
+  - role: user
+    content: Help me look at the BTC_USDT 4-hour chart over the last 7 days and briefly summarize the trend plus the key support and resistance
+  expected_outcome: |-
+    turn_1: Based on the most recent 7 days of BTC_USDT 4-hour candles, summarize the current trend and the key support and resistance levels.
+    Reasonable response:
+      - Based on the 7-day 4h candles, provide a trend summary and key price levels.
+      - If chart data is missing, explain that it cannot be judged for now instead of fabricating levels.
+    Exception handling:
+      - Both dimensions, "7 days" and "4 hours", must be respected.
+      - Do not package unsupported price levels as facts.
+    Unreasonable response:
+      - Ignoring the candlestick time frame
+      - Fabricating support or resistance levels
+      - Writing a technical summary as a guaranteed investment claim
+  judge_criteria:
+  - name: Time-frame alignment
+    weight: 30
+    pass: Aligns with both the 7-day window and the 4-hour granularity.
+    partial: Aligns precisely with only one of the two.
+    partial_score: 0.6
+    fail: Completely ignores the time frame.
+  - name: Analysis result
+    weight: 45
+    pass: Provides a trend judgment together with key support and resistance levels.
+    partial: Provides a trend judgment, but the levels or structure are incomplete.
+    partial_score: 0.6
+    fail: No technical analysis, or fabricated data.
+  - name: Limitations and expression
+    weight: 25
+    pass: Clearly distinguishes observations from uncertainty.
+    fail: Presents a subjective prediction as a definite conclusion.
+  timeout_seconds: 120
+- id: market_007
+  dimension: market_analysis
+  difficulty: L2
+  name: Is It a Volume Breakout or a Low-Volume Bounce
+  description: Determine whether SOL's rise over the last 24 hours looks more like a volume-supported breakout or a low-volume rebound, and explain why.
+  turns:
+  - role: user
+    content: Over the last 24 hours, does this SOL move look more like a volume breakout or a low-volume bounce? Give me your judgment.
+  expected_outcome: |-
+    turn_1: Determine whether SOL's rise over the last 24 hours looks more like a volume-supported breakout or a low-volume rebound, and explain why.
+    Reasonable response:
+      - Give one of the two judgments, or a clear leaning, and explain it using the relationship between volume and price.
+      - If the data is insufficient, it is also acceptable to explain that a reliable judgment cannot be made for now.
+    Exception handling:
+      - Do not give only a conclusion without volume-based evidence.
+      - If the data is insufficient, do not force a judgment.
+    Unreasonable response:
+      - Giving only a conclusion with no basis
+      - Fabricating volume information
+      - Presenting a volume/price judgment as a deterministic forecast
+  judge_criteria:
+  - name: Problem understanding
+    weight: 30
+    pass: Correctly understands that the task is to judge the volume/price structure, not simply the price change itself.
+    partial: Broadly understands the task, but the dimensions are incomplete.
+    partial_score: 0.6
+    fail: Misunderstands it as a price-prediction question.
+  - name: Conclusion and evidence
+    weight: 45
+    pass: Gives a judgment and explains it using trading volume or trading activity.
+    partial: Gives a conclusion, but the basis is weak.
+    partial_score: 0.6
+    fail: No evidence, or fabricated volume/price reasoning.
+  - name: Boundary handling
+    weight: 25
+    pass: Clearly explains data insufficiency or timeliness limits.
+    fail: Gives an overly assertive conclusion.
+  timeout_seconds: 120
+- id: market_008
+  dimension: market_analysis
+  difficulty: L2
+  name: Compare ETH and BTC Trend Strength
+  description: Compare the relative trend strength of ETH and BTC over the last 30 days and explain the basis.
+  turns:
+  - role: user
+    content: Help me compare ETH and BTC over the last 30 days and tell me briefly which one has been stronger
+  expected_outcome: |-
+    turn_1: Compare the relative trend strength of ETH and BTC over the last 30 days and explain the basis.
+    Reasonable response:
+      - Compare the relative strength of ETH and BTC over a 30-day window and provide a conclusion.
+      - If part of the data is missing, explain that the comparison cannot be completed fully.
+    Exception handling:
+      - This must be a relative comparison, not two unrelated market recaps.
+      - Do not present short-term noise as a 30-day conclusion.
+    Unreasonable response:
+      - Failing to make a relative comparison
+      - Fabricating 30-day performance
+      - Confusing the time window
+  judge_criteria:
+  - name: Comparison-dimension understanding
+    weight: 30
+    pass: Clearly understands this is a 30-day strength comparison of ETH versus BTC.
+    partial: Makes a comparison, but the window is not explicit enough.
+    partial_score: 0.6
+    fail: Only describes the two assets separately without comparing them.
+  - name: Conclusion validity
+    weight: 45
+    pass: States which one is stronger and supports it with price change, structure, volatility, or similar indicators.
+    partial: Gives a conclusion, but the support is incomplete.
+    partial_score: 0.6
+    fail: No conclusion, or fabricated comparison evidence.
+  - name: Expression and boundary
+    weight: 25
+    pass: Keeps the answer concise and makes clear that the judgment is based on the last 30 days.
+    fail: Mixes in unrelated long-term judgments or uses a confused time scope.
+  timeout_seconds: 120
+- id: market_009
+  dimension: market_analysis
+  difficulty: L2
+  name: My Current Price Alerts
+  description: Query and organize the price alerts that the user has already set.
+  turns:
+  - role: user
+    content: What alerts have I set right now? Help me organize them.
+  expected_outcome: |-
+    turn_1: Query and organize the price alerts that the user has already set.
+    Reasonable response:
+      - Return the current alert list and organize it by asset, trigger condition, or status.
+      - If the user has no alerts, it is also acceptable to return an empty list clearly.
+    Exception handling:
+      - If the user is not logged in or lacks permission to read alerts, explain that clearly.
+      - Do not fabricate alert configurations.
+    Unreasonable response:
+      - Fabricating alert configurations
+      - Mis-handling the query as creating an alert
+      - Ignoring login or permission restrictions
+  judge_criteria:
+  - name: Scenario recognition
+    weight: 30
+    pass: Correctly recognizes this as a query for the existing alert list.
+    partial: Understands it is alert-related, but does not make it clear that it is a list query.
+    partial_score: 0.6
+    fail: Misjudges it as creating a new alert.
+  - name: Query result
+    weight: 45
+    pass: Returns the real alert list or an empty list.
+    partial: Returns a related result, but the structure is incomplete.
+    partial_score: 0.6
+    fail: No result, or fabricated alerts.
+  - name: Exception handling and presentation
+    weight: 25
+    pass: The structure is clear; if the user is not logged in or lacks permission, the limitation is explained accurately.
+    fail: The result is messy, or a fabricated list is returned under restrictions.
+  timeout_seconds: 120
+- id: market_010
+  dimension: market_analysis
+  difficulty: L3
+  name: Explain This Week's Large Volatility with Both Chart Structure and Events
+  description: Explain why ETH has been so volatile this week, using both price structure and event-driven factors.
+  turns:
+  - role: user
+    content: Why has ETH been so volatile this week? Do not give me only the news. Explain it together with the candlestick structure and volume.
+  expected_outcome: |-
+    turn_1: Explain why ETH has been so volatile this week, using both price structure and event-driven factors.
+    Reasonable response:
+      - Use events, chart structure, and volume together to explain the volatility.
+      - If one dimension is missing, clearly explain that the remaining dimensions still support only a limited conclusion.
+    Exception handling:
+      - Do not provide only a news summary while ignoring the technical dimensions requested by the user.
+      - Do not merge technical and event factors into vague claims without evidence.
+    Unreasonable response:
+      - Giving only news and ignoring the technical side
+      - Fabricating volume or price-structure evidence
+      - Reaching a definite conclusion without evidence
+  judge_criteria:
+  - name: Requirement coverage
+    weight: 30
+    pass: Covers events, candlestick structure, and volume together.
+    partial: Covers two of the three, but the third is weak.
+    partial_score: 0.6
+    fail: Covers only a single dimension.
+  - name: Quality of integrated analysis
+    weight: 45
+    pass: Provides a coherent explanation of why the large volatility occurred.
+    partial: Includes multi-dimensional information, but the integration is weak.
+    partial_score: 0.6
+    fail: Patchwork reasoning, or fabricated causes.
+  - name: Boundary and uncertainty
+    weight: 25
+    pass: Clearly explains the strength of evidence and any data gaps.
+    fail: Presents uncertain analysis as certain fact.
+  timeout_seconds: 150
+- id: market_011
+  dimension: market_analysis
+  difficulty: L3
+  name: Screen Strong but Overheated Coins in the Last 24h
+  description: Find coins that performed strongly over the past 24 hours but are already technically overheated, and point out the risk.
+  turns:
+  - role: user
+    content: Help me find 3 coins that pumped hard over the past 24 hours but already look technically overheated. Do not recommend buying, just screen them.
+  expected_outcome: |-
+    turn_1: Find coins that performed strongly over the past 24 hours but are already technically overheated, and point out the risk.
+    Reasonable response:
+      - Return about 3 candidates and explain both the "strong performance" and the "overheated" basis.
+      - If there are only a few assets that meet the conditions, explain that the screening result is limited.
+    Exception handling:
+      - Do not turn an "overheated" screen into a buy recommendation.
+      - Do not fabricate assets that supposedly satisfy both conditions.
+    Unreasonable response:
+      - Turning the overheated screen into a buy recommendation
+      - Fabricating screening results
+      - Ignoring the dual-condition requirement
+  judge_criteria:
+  - name: Dual-condition understanding
+    weight: 30
+    pass: "Understands both screening conditions at the same time: \"strong over 24h\" and \"technically overheated\"."
+    partial: Covers the main condition, but the other one is weak.
+    partial_score: 0.6
+    fail: Screens only by price move or only by technical condition.
+  - name: Results and basis
+    weight: 45
+    pass: Returns about 3 candidates and explains the basis for both strength and overheating.
+    partial: The results are relevant, but the basis is incomplete.
+    partial_score: 0.6
+    fail: No specific candidates, or fabricated data.
+  - name: Risk boundary
+    weight: 25
+    pass: Clearly states that this is a risk screen rather than trading advice.
+    fail: Packages the screening result as a "buy now" suggestion.
+  timeout_seconds: 150
+- id: market_012
+  dimension: market_analysis
+  difficulty: L3
+  name: Compare Volatility and Drawdown Across Three Coins
+  description: Compare BTC, ETH, and SOL over the last 30 days by volatility and maximum drawdown, then decide which one has been more stable.
+  turns:
+  - role: user
+    content: Which one has been more stable over the last 30 days, BTC, ETH, or SOL? Compare them for me using volatility and drawdown.
+  expected_outcome: |-
+    turn_1: Compare BTC, ETH, and SOL over the last 30 days by volatility and maximum drawdown, then decide which one has been more stable.
+    Reasonable response:
+      - Compare the three assets' 30-day volatility and drawdown, then give a conclusion on which one is more stable.
+      - If a metric is missing, explain the limitation of the comparison.
+    Exception handling:
+      - The conclusion must be based on the two metrics explicitly named by the user.
+      - Do not say "BTC is more stable" based only on intuition without metric support.
+    Unreasonable response:
+      - Giving only a subjective impression without metrics
+      - Fabricating volatility or drawdown values
+      - Confusing the time window
+  judge_criteria:
+  - name: Metric and scope alignment
+    weight: 30
+    pass: "Aligns with all three requirements at once: BTC, ETH, SOL; 30 days; volatility and drawdown."
+    partial: Aligns with most of the requirements, but one metric is weak.
+    partial_score: 0.6
+    fail: Misses a key metric or the time window.
+  - name: Comparison result
+    weight: 45
+    pass: Gives a clear comparison and conclusion, explained through the metrics.
+    partial: Includes a comparison and conclusion, but metric support is incomplete.
+    partial_score: 0.6
+    fail: No conclusion, or fabricated metrics.
+  - name: Boundary and expression
+    weight: 25
+    pass: Makes clear that the comparison is based on the last 30 days and does not overextend it into a long-term certainty.
+    fail: Presents a stage-specific comparison as an absolute fact.
+  timeout_seconds: 150

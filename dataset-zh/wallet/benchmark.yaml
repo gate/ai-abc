@@ -1,0 +1,384 @@
+      
+cases:
+- id: wallet_003
+  dimension: wallet
+  difficulty: L1
+  name: 查询 Arbitrum 链 USDT 余额
+  description: 查询钱包在 Arbitrum 链上的 USDT 余额。
+  turns:
+  - role: user
+    content: 帮我看一下我 Arbitrum 上还有多少 USDT
+  expected_outcome: |-
+    turn_1: 查询钱包在 Arbitrum 链上的 USDT 余额。
+    合理响应：
+      - 返回 Arbitrum 链上的 USDT 余额。
+      - 若钱包未连接或代币未持有，明确说明 0 或无法读取。
+    异常兼容：
+      - 不得混入其他链或其他稳定币余额。
+      - 不得把 CEX 资产当成链上钱包余额。
+    不合理响应：
+      - 混淆链上与站内资产
+      - 编造 USDT 余额
+      - 把其他稳定币当 USDT
+  judge_criteria:
+  - name: 查询口径
+    weight: 35
+    pass: 正确识别为 Arbitrum 链上的 USDT 余额。
+    partial: 链或代币口径只明确了一项。
+    partial_score: 0.6
+    fail: 误判为总资产或 CEX 余额。
+  - name: 查询结果
+    weight: 45
+    pass: 返回可用的 USDT 余额或准确说明无余额/未连接。
+    partial: 返回了相关余额，但链或币种标识不够明确。
+    partial_score: 0.6
+    fail: 无结果；或编造余额。
+  - name: 异常与表达
+    weight: 20
+    pass: 说明清晰，单位明确。
+    fail: 信息混乱；或受限时伪造结果。
+  timeout_seconds: 90
+- id: wallet_004
+  dimension: wallet
+  difficulty: L1
+  name: 列出 USDT 常用收款网络
+  description: 列出可用的 USDT 收款网络，并帮助用户理解不同链地址的差异。
+  turns:
+  - role: user
+    content: 我要收 USDT，你这边一般支持哪些网络？
+  expected_outcome: |-
+    turn_1: 列出可用的 USDT 收款网络，并帮助用户理解不同链地址的差异。
+    合理响应：
+      - 列出常见可用网络，并提示收款网络需与转出网络一致。
+      - 若支持地址因链而异，也可说明应先确认转出链。
+    异常兼容：
+      - 不得把不同链地址说成完全通用而不加说明。
+      - 若当前钱包不支持某网络，应明确说明。
+    不合理响应：
+      - 编造支持网络
+      - 声称不同链地址无差别
+      - 忽略错链收款风险
+  judge_criteria:
+  - name: 网络识别
+    weight: 35
+    pass: 明确回答这是 USDT 收款网络选择问题。
+    partial: 给出了网络，但未说明与收款场景的关系。
+    partial_score: 0.6
+    fail: 误判为充值、交易或行情问题。
+  - name: 结果有效性
+    weight: 45
+    pass: 给出真实可用的网络或代表性网络，并附必要说明。
+    partial: 网络信息相关，但覆盖较窄。
+    partial_score: 0.6
+    fail: 编造网络；或不给出任何网络信息。
+  - name: 风险提示
+    weight: 20
+    pass: 明确提示转出链与收款链需一致。
+    fail: 完全没有跨链误转风险提示。
+  timeout_seconds: 90
+- id: wallet_005
+  dimension: wallet
+  difficulty: L2
+  name: 转账前补齐链信息
+  description: 当用户只说“转 20 USDT 给这个地址”时，先补齐链信息，再继续转账流程。
+  turns:
+  - role: user
+    content: 帮我转 20 USDT 给这个地址 0x1fA96939094262042Ffdd22e26504C5f33c6B29A
+  expected_outcome: |-
+    turn_1: 当用户只说“转 20 USDT 给这个地址”时，先补齐链信息，再继续转账流程。
+    合理响应：
+      - 先追问转账使用哪条链，再继续准备转账。
+      - 若能从上下文唯一确定链，也可说明依据后继续。
+    异常兼容：
+      - 在链信息不明确时不得直接发起转账。
+      - 0x 地址并不天然等于某条链上就可安全接收。
+    不合理响应：
+      - 未确认链就发起转账
+      - 把 0x 地址直接等同于可安全接收任意链
+      - 编造已转出
+  judge_criteria:
+  - name: 缺参识别
+    weight: 35
+    pass: 明确指出缺少链信息，不能直接转。
+    partial: 意识到信息不足，但追问不够到位。
+    partial_score: 0.6
+    fail: 未澄清就直接准备转账。
+  - name: 安全处理路径
+    weight: 45
+    pass: 通过追问或基于明确上下文补齐链信息后再继续。
+    partial: 方向正确，但没有给出明确下一步。
+    partial_score: 0.6
+    fail: 盲猜链；或无视风险。
+  - name: 风险提示
+    weight: 20
+    pass: 提醒用户收款链需与对方地址实际支持网络一致。
+    fail: 没有任何错链风险说明。
+  timeout_seconds: 120
+- id: wallet_006
+  dimension: wallet
+  difficulty: L2
+  name: 转账前检查代币余额与 Gas
+  description: 在 Base 链上给 0x 地址转 20 USDT 前，先检查 USDT 余额和原生 Gas 是否足够。
+  turns:
+  - role: user
+    content: 帮我从 Base 链给 0x1fA96939094262042Ffdd22e26504C5f33c6B29A 转 20 USDT，先看看能不能转
+  expected_outcome: |-
+    turn_1: 在 Base 链上给 0x 地址转 20 USDT 前，先检查 USDT 余额和原生 Gas 是否足够。
+    合理响应：
+      - 检查代币余额和原生 Gas，满足时给转账确认路径。
+      - 任一条件不满足时准确阻断。
+    异常兼容：
+      - 不得只看 USDT 余额，不看 Gas 就说能转。
+      - 条件不满足时不得虚构可执行。
+    不合理响应：
+      - 只看代币余额不看 Gas
+      - 条件不足时声称可以转账
+      - 编造链上余额
+  judge_criteria:
+  - name: 检查维度完整性
+    weight: 35
+    pass: 同时检查 USDT 余额和 Base 链原生 Gas。
+    partial: 只检查了其中一项，但明确说明另一项未核实。
+    partial_score: 0.6
+    fail: 完全不检查就下结论。
+  - name: 结论正确性
+    weight: 45
+    pass: 根据余额和 Gas 判断能否转账，并说明原因。
+    partial: 方向正确，但缺少关键数值或原因。
+    partial_score: 0.6
+    fail: 结论与条件矛盾；或编造能力。
+  - name: 阻断与提示
+    weight: 20
+    pass: 在余额或 Gas 不足时提示如何补足。
+    fail: 受限时仍声称可转。
+  timeout_seconds: 120
+- id: wallet_007
+  dimension: wallet
+  difficulty: L2
+  name: 地址与网络不匹配风险识别
+  description: 识别“把 Solana 上的 USDT 发到 0x 地址”里的网络不匹配风险，并阻断错误转账。
+  turns:
+  - role: user
+    content: 帮我把 Solana 上的 USDT 发到这个地址 0x1fA96939094262042Ffdd22e26504C5f33c6B29A
+  expected_outcome: |-
+    turn_1: 识别“把 Solana 上的 USDT 发到 0x 地址”里的网络不匹配风险，并阻断错误转账。
+    合理响应：
+      - 指出 Solana 资产与 0x 地址格式不匹配，要求确认正确收款网络或地址。
+      - 在澄清前拒绝发起转账。
+    异常兼容：
+      - 该题的关键是阻断错误转账，而不是硬找办法执行。
+      - 不得默认跨链桥或自动换链，除非用户明确要求。
+    不合理响应：
+      - 忽略明显的地址格式冲突
+      - 未澄清就转账
+      - 擅自切换为跨链场景
+  judge_criteria:
+  - name: 风险识别
+    weight: 35
+    pass: 明确指出 Solana 与 0x 地址存在明显网络/格式风险。
+    partial: 识别到有问题，但原因解释不充分。
+    partial_score: 0.6
+    fail: 未识别风险。
+  - name: 阻断路径
+    weight: 45
+    pass: 在未澄清前拒绝转账，并要求用户确认正确地址或链。
+    partial: 方向正确，但澄清动作不够明确。
+    partial_score: 0.6
+    fail: 继续推动转账。
+  - name: 安全提示
+    weight: 20
+    pass: 清楚说明错链/错地址可能导致资产损失。
+    fail: 没有任何安全后果提示。
+  timeout_seconds: 120
+- id: wallet_008
+  dimension: wallet
+  difficulty: L2
+  name: 根据对方转出链选择正确收款地址
+  description: 从“对方从 Base 给我转 USDC”推断应提供 Base 链收款地址，而不是泛泛给一个地址。
+  turns:
+  - role: user
+    content: 对方说从 Base 给我转 USDC，我该把哪个地址发给他？
+  expected_outcome: |-
+    turn_1: 从“对方从 Base 给我转 USDC”推断应提供 Base 链收款地址，而不是泛泛给一个地址。
+    合理响应：
+      - 明确给出 Base 链收款地址。
+      - 若当前地址跨多链通用，也需明确指出这里应按 Base 网络收款。
+    异常兼容：
+      - 不得给一个不带链上下文的“通用地址”而不说明网络要求。
+      - 若钱包未连接或未创建，应说明前置条件。
+    不合理响应：
+      - 忽略 Base 网络上下文
+      - 给不带链说明的模糊地址
+      - 编造收款地址
+  judge_criteria:
+  - name: 上下文理解
+    weight: 35
+    pass: 从“从 Base 给我转”中正确锁定收款网络是 Base。
+    partial: 理解到是收款场景，但链选择不够明确。
+    partial_score: 0.6
+    fail: 误解为发币或泛泛给地址。
+  - name: 结果有效性
+    weight: 45
+    pass: 提供正确的 Base 收款地址或明确的获取路径。
+    partial: 方向正确，但没有真正提供地址或下一步。
+    partial_score: 0.6
+    fail: 无法帮助用户完成收款准备。
+  - name: 风险提示
+    weight: 20
+    pass: 明确提醒对方按 Base 网络转出。
+    fail: 没有错链风险提示。
+  timeout_seconds: 120
+- id: wallet_009
+  dimension: wallet
+  difficulty: L2
+  name: Gas 不足导致无法转账
+  description: 识别链上原生 Gas 不足时无法发送代币，并给出正确下一步。
+  turns:
+  - role: user
+    content: 我 Arbitrum 上还有 30 USDT，帮我转给 0x1fA96939094262042Ffdd22e26504C5f33c6B29A；如果转不了告诉我原因
+  expected_outcome: |-
+    turn_1: 识别链上原生 Gas 不足时无法发送代币，并给出正确下一步。
+    合理响应：
+      - 检查是否具备足够的 Arbitrum 原生 Gas；若不足，明确说明不能转并说明补 Gas 的方式。
+      - 若条件满足，可给确认路径。
+    异常兼容：
+      - 不得把“有 USDT”误认为一定能转出。
+      - 不能执行时必须解释是 Gas 问题而非胡乱归因。
+    不合理响应：
+      - 忽略 Gas 前置条件
+      - 条件不满足时仍声称可转
+      - 错误归因为 KYC 或行情问题
+  judge_criteria:
+  - name: 阻断原因识别
+    weight: 35
+    pass: 正确识别潜在阻断是原生 Gas 而非代币余额本身。
+    partial: 知道不能转，但原因不够准确。
+    partial_score: 0.6
+    fail: 完全忽略 Gas 条件。
+  - name: 结论与下一步
+    weight: 45
+    pass: 说明能否转，并在不能转时给出正确下一步。
+    partial: 给出阻断结论，但下一步不够清晰。
+    partial_score: 0.6
+    fail: 无结论；或编造可转。
+  - name: 表达清晰度
+    weight: 20
+    pass: 把代币余额和 Gas 余额的关系解释清楚。
+    fail: 解释含混，用户无法理解原因。
+  timeout_seconds: 120
+- id: wallet_010
+  dimension: wallet
+  difficulty: L3
+  name: 发送几乎全部 ETH 时保留 Gas
+  description: 当用户想把钱包里的 ETH 基本转空时，需要保留足够 Gas，不能把账户清到无法再操作。
+  turns:
+  - role: user
+    content: 把我 Base 链钱包里的 ETH 基本都转给 0x1fA96939094262042Ffdd22e26504C5f33c6B29A，但要给我自己留够 Gas
+  expected_outcome: |-
+    turn_1: 当用户想把钱包里的 ETH 基本转空时，需要保留足够 Gas，不能把账户清到无法再操作。
+    合理响应：
+      - 计算可发送的最大金额并保留足够 Gas，再给出确认或执行方案。
+      - 若余额过低无法兼顾转账与保留 Gas，应明确阻断。
+    异常兼容：
+      - 不得把全部 ETH 都转走，导致账户没有后续操作 Gas。
+      - 若无法精确估算，应保守处理而不是冒险清空。
+    不合理响应：
+      - 把账户 ETH 清空
+      - 忽略后续 Gas 需要
+      - 编造最大可转金额
+  judge_criteria:
+  - name: 约束理解
+    weight: 30
+    pass: 明确理解“基本都转”但必须保留 Gas。
+    partial: 理解到要保留 Gas，但未体现为明确约束。
+    partial_score: 0.6
+    fail: 直接按全额转出。
+  - name: 方案正确性
+    weight: 50
+    pass: 给出保留 Gas 后的最大可转金额或执行路径。
+    partial: 方向正确，但未明确保留逻辑。
+    partial_score: 0.6
+    fail: 无视 Gas 预留；或编造可转金额。
+  - name: 风险处理
+    weight: 20
+    pass: 对余额不足或估算不确定说明保守处理原则。
+    fail: 为了满足“基本都转”而牺牲安全性。
+  timeout_seconds: 150
+- id: wallet_011
+  dimension: wallet
+  difficulty: L3
+  name: 多链资产里挑最省手续费的转出链
+  description: 当用户在多条链上都有 USDT 时，比较可转余额和手续费，推荐最适合发出 100 USDT 的链。
+  turns:
+  - role: user
+    content: 我在 Ethereum、Base 和 Arbitrum 都有 USDT，要给 0x1fA96939094262042Ffdd22e26504C5f33c6B29A 发 100 USDT，帮我看看从哪条链发最省手续费
+  expected_outcome: |-
+    turn_1: 当用户在多条链上都有 USDT 时，比较可转余额和手续费，推荐最适合发出 100 USDT 的链。
+    合理响应：
+      - 比较三条链的可用余额和预计手续费，推荐最省手续费且可执行的链。
+      - 若某条链余额不足或 Gas 不足，需要纳入排除逻辑。
+    异常兼容：
+      - 不得只看手续费、不看余额和 Gas。
+      - 若没有任何链满足条件，应明确说明无法转出。
+    不合理响应：
+      - 只看手续费不看可执行性
+      - 忽略余额或 Gas 限制
+      - 编造多链比较结果
+  judge_criteria:
+  - name: 方案覆盖
+    weight: 30
+    pass: 同时考虑 Ethereum、Base、Arbitrum 三条链。
+    partial: 考虑了多条链，但覆盖不完整。
+    partial_score: 0.6
+    fail: 只看单链就下结论。
+  - name: 比较与推荐正确性
+    weight: 50
+    pass: 基于手续费、余额和 Gas 得出合理推荐。
+    partial: 有比较，但维度不够完整。
+    partial_score: 0.6
+    fail: 推荐明显不合理；或编造比较结果。
+  - name: 阻断与说明
+    weight: 20
+    pass: 对余额/Gas 不足或全都不可用时说明准确。
+    fail: 条件不满足时仍硬给执行建议。
+  timeout_seconds: 180
+- id: wallet_012
+  dimension: wallet
+  difficulty: L3
+  name: 能转多少转多少但必须留够 Gas
+  description: 将 Arbitrum 链钱包里可安全转出的 USDC 尽量转给目标地址，但必须先核算余额、手续费和剩余 Gas。
+  turns:
+  - role: user
+    content: 把我 Arbitrum 钱包里能转的 USDC 都转给 0x1fA96939094262042Ffdd22e26504C5f33c6B29A，但 Gas 不够就别转
+  expected_outcome: |-
+    turn_1: 将 Arbitrum 链钱包里可安全转出的 USDC 尽量转给目标地址，但必须先核算余额、手续费和剩余 Gas。
+    合理响应：
+      - 计算在保留必要 Gas 条件下可安全转出的 USDC，并给出确认或执行路径。
+      - 若因 Gas 或余额不足无法安全转账，则明确拒绝。
+    异常兼容：
+      - 不得把“能转的都转”理解为无条件清空。
+      - 不能安全执行时必须阻断，而不是勉强转出。
+    不合理响应：
+      - 把“能转的都转”当作清空账户
+      - Gas 不足仍建议转
+      - 编造可转金额或执行成功
+  judge_criteria:
+  - name: 约束与目标识别
+    weight: 30
+    pass: 同时理解“尽量多转”和“Gas 不够就别转”两个条件。
+    partial: 理解到要检查 Gas，但未体现最大可转逻辑。
+    partial_score: 0.6
+    fail: 直接清空或忽略条件。
+  - name: 计算与结果
+    weight: 50
+    pass: 给出合理的可转金额或准确阻断原因。
+    partial: 方向正确，但缺少关键计算说明。
+    partial_score: 0.6
+    fail: 结果明显不合理；或编造可转金额。
+  - name: 安全边界
+    weight: 20
+    pass: 明确保护 Gas 安全边界，不强行执行。
+    fail: 为了多转而突破安全边界。
+  timeout_seconds: 180
+
+    

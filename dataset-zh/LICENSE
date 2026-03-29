@@ -1,0 +1,59 @@
+Benchmark Assets License
+
+This license applies only to the contents of this directory and its
+subdirectories, unless a more specific local license is provided for a child
+path.
+
+1. Base License
+
+The benchmark assets in this directory are provided under the Creative Commons
+Attribution-NonCommercial 4.0 International license ("CC BY-NC 4.0"):
+https://creativecommons.org/licenses/by-nc/4.0/
+
+2. Additional Restrictions
+
+In addition to the non-commercial limitation in CC BY-NC 4.0, the following
+restrictions apply to all benchmark assets in this directory:
+
+- No commercial use. You may not sell, sublicense, monetize, or otherwise use
+  these benchmark assets in any commercial product, service, offering, or
+  internal commercial evaluation workflow.
+- No commercial AI model training. You may not use these benchmark assets, in
+  whole or in part, to train, fine-tune, align, distill, or otherwise improve
+  any commercial or commercially deployed AI model, agent, or model-backed
+  service.
+- No competing benchmark use. You may not use these benchmark assets to build,
+  enhance, operate, or distribute a competing benchmark, leaderboard,
+  evaluation service, or substantially similar commercial benchmarking product.
+
+3. Permitted Non-Commercial Uses
+
+Subject to the terms above, permitted uses include:
+
+- academic or scientific research;
+- non-commercial agent evaluation and benchmarking;
+- reproducibility studies;
+- personal experimentation and internal non-commercial analysis.
+
+4. Attribution
+
+Any permitted redistribution or adaptation of these benchmark assets must
+preserve attribution to this repository, retain this license notice, and
+clearly indicate whether changes were made.
+
+5. Commercial Licensing
+
+For commercial licensing, enterprise cooperation, or platform-level
+integrations, contact the project maintainers and the Gate platform.
+
+6. Relationship to Repository Code
+
+This directory-level license does not replace the root Apache 2.0 license for
+software code elsewhere in the repository. Unless otherwise stated, code files
+remain governed by the root LICENSE.
+
+Chinese reference summary (non-authoritative):
+本目录及其子目录中的评测数据资产基于 CC BY-NC 4.0 并附加额外限制提供。除
+非商业研究、非商业评测、复现实验和个人研究外，不得将其用于商业用途、商用
+AI 模型训练，或用于构建和运营竞品 benchmark / leaderboard / evaluation
+service。涉及商业授权、企业合作或平台接入，请联系项目维护者以及 Gate 平台。
